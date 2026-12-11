@@ -1,0 +1,3117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Iron Man: Pluto Defense — MEGA</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#000;
+    font-family:'Segoe UI',Arial,sans-serif; color:#fff; user-select:none; touch-action:none; }
+  #game { display:block; margin:0 auto; cursor:crosshair;
+    background:radial-gradient(circle at 50% 60%, #2a1540 0%, #0d0518 55%, #000 100%); }
+  #hud { position:absolute; top:0; left:0; right:0; padding:8px 12px;
+    display:flex; justify-content:space-between; pointer-events:none; z-index:5;
+    text-shadow:0 0 8px #000,0 0 4px #000; font-size:13px; }
+  .hud-block { background:rgba(10,5,25,.7); border:1px solid rgba(120,80,220,.5);
+    border-radius:8px; padding:6px 12px; backdrop-filter:blur(4px); }
+  .hp-bar { width:180px; height:14px; background:#2a0a0a; border:1px solid #ff3355;
+    border-radius:4px; overflow:hidden; margin-top:3px; position:relative; }
+  .hp-fill { height:100%; width:100%; transition:width .15s;
+    background:linear-gradient(90deg,#ff2244,#ffaa00,#44ff88); }
+  .shield-bar { position:absolute; inset:0; width:0%; transition:width .1s;
+    background:linear-gradient(90deg,rgba(80,180,255,.85),rgba(140,220,255,.85));
+    border-right:2px solid #fff; }
+  #score { font-size:18px; font-weight:bold; color:#ffdd44; }
+  #hp-text { color:#ff8888; font-size:11px; }
+  #goal { color:#aaccff; font-size:11px; }
+  #allies { color:#66ffcc; font-size:11px; margin-top:2px; }
+  #wave { color:#ff88ff; font-size:11px; margin-top:2px; }
+  #money { color:#66ff99; font-size:13px; font-weight:bold; }
+  #weapon-ind { color:#66ddff; font-size:11px; margin-top:2px; }
+  #buffs { color:#88ddff; font-size:11px; margin-top:2px; min-height:14px; }
+
+  .overlay { position:absolute; inset:0; display:flex; align-items:center;
+    justify-content:center; flex-direction:column; background:rgba(0,0,0,.92);
+    z-index:10; padding:16px; overflow-y:auto; }
+  .overlay.hidden { display:none !important; }
+  .overlay h1 { font-size:clamp(28px,6vw,54px); margin-bottom:6px;
+    background:linear-gradient(90deg,#ffcc00,#ff2200,#aa00ff);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 0 20px rgba(255,100,0,.6)); text-align:center; }
+  .overlay h2 { font-size:clamp(18px,3vw,24px); color:#ffcc44; margin:8px 0; text-align:center; }
+  .overlay p { font-size:13px; color:#ccc; max-width:640px; line-height:1.5; margin-bottom:10px; text-align:center; }
+  .overlay button { padding:10px 26px; font-size:15px; font-weight:bold; margin:4px;
+    background:linear-gradient(180deg,#ff6644,#cc2200); border:2px solid #ffaa44;
+    color:#fff; border-radius:8px; cursor:pointer;
+    box-shadow:0 0 20px rgba(255,80,0,.5); transition:transform .15s; }
+  .overlay button:hover { transform:scale(1.05); }
+  .overlay button.blue { background:linear-gradient(180deg,#4488ff,#2244cc); border-color:#88aaff; }
+  .overlay button.green { background:linear-gradient(180deg,#44cc66,#228844); border-color:#88ffaa; }
+  .overlay button.gold { background:linear-gradient(180deg,#ffcc44,#aa8800); border-color:#ffee88; }
+  .overlay button.purple { background:linear-gradient(180deg,#aa44ff,#6622cc); border-color:#cc88ff; }
+  .overlay button.gray { background:#444; border-color:#777; font-size:12px; }
+  .overlay button:disabled { background:#333; border-color:#555; color:#777; cursor:not-allowed; box-shadow:none; }
+  .overlay input { padding:9px 14px; font-size:14px; border-radius:6px;
+    border:1px solid #7744cc; background:rgba(20,10,40,.8); color:#fff; width:100%;
+    max-width:320px; margin:4px 0; }
+  .controls { font-size:12px; color:#999; margin-top:10px; line-height:1.8; text-align:center; }
+  .hidden { display:none !important; }
+
+  .panel { background:linear-gradient(180deg,#1a0b2e,#0a0518);
+    border:2px solid #7744cc; border-radius:14px; padding:20px 24px;
+    max-width:700px; width:95%; max-height:88vh; overflow-y:auto;
+    box-shadow:0 0 50px rgba(120,60,220,.6); }
+  .panel h2 { text-align:center; color:#ffcc44; margin-bottom:8px; font-size:24px; }
+  .panel .sub { text-align:center; color:#aaa; margin-bottom:14px; font-size:12px; }
+
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:8px; margin:8px 0; }
+  .card { background:rgba(60,30,100,.35); border:1px solid rgba(120,80,220,.4);
+    border-radius:8px; padding:10px 12px; }
+  .card .name { color:#fff; font-size:13px; font-weight:bold; }
+  .card .desc { color:#aaa; font-size:11px; margin-top:3px; line-height:1.4; }
+  .card button { padding:6px 14px; font-size:12px; margin-top:6px;
+    background:linear-gradient(180deg,#44cc66,#228844); border:1px solid #66ff88;
+    color:#fff; border-radius:5px; cursor:pointer; font-weight:bold; }
+  .card button:disabled { background:#333; border-color:#555; color:#777; cursor:not-allowed; }
+  .card.done { opacity:0.5; border-color:#44ff88; }
+  .card.reward-only { border-color:#ffcc44; background:rgba(120,80,20,.4); }
+
+  .row { display:flex; justify-content:space-between; align-items:center;
+    padding:8px 10px; margin-bottom:6px; background:rgba(60,30,100,.35);
+    border:1px solid rgba(120,80,220,.4); border-radius:6px; font-size:13px; }
+  .row .val { color:#66ff99; font-weight:bold; }
+  .row .level-badge { color:#88ddff; font-size:11px; margin-top:2px; }
+
+  .difficulty-grid { display:grid; grid-template-columns:1fr; gap:8px; max-width:420px; margin:10px auto; }
+  .diff-btn { padding:12px 16px; text-align:left; border-radius:8px;
+    border:2px solid; cursor:pointer; font-weight:bold; transition:transform .12s;
+    display:flex; justify-content:space-between; align-items:center; background:none; }
+  .diff-btn:hover { transform:scale(1.02); }
+  .diff-easy   { background:linear-gradient(180deg,#44aa66,#226644); border-color:#88ffaa; color:#fff; }
+  .diff-normal { background:linear-gradient(180deg,#4488cc,#224488); border-color:#88aaff; color:#fff; }
+  .diff-hard   { background:linear-gradient(180deg,#cc8833,#885522); border-color:#ffbb77; color:#fff; }
+  .diff-extreme{ background:linear-gradient(180deg,#cc4444,#882222); border-color:#ff8888; color:#fff; }
+  .diff-impossible{ background:linear-gradient(180deg,#aa22aa,#660066); border-color:#ff88ff; color:#fff; }
+
+  .tabs { display:flex; gap:4px; margin-bottom:12px; flex-wrap:wrap; justify-content:center; }
+  .tab { padding:8px 14px; background:rgba(60,30,100,.5); border:1px solid rgba(120,80,220,.5);
+    border-radius:6px; cursor:pointer; font-size:12px; color:#ccc; }
+  .tab.active { background:linear-gradient(180deg,#aa44ff,#6622cc); color:#fff; border-color:#cc88ff; }
+
+  .ach-toast { position:fixed; top:20px; right:20px; background:linear-gradient(135deg,#ffcc44,#ff8800);
+    color:#000; padding:12px 20px; border-radius:8px; font-weight:bold; font-size:14px;
+    box-shadow:0 0 30px rgba(255,180,0,.8); z-index:100; transform:translateX(400px);
+    transition:transform .4s; max-width:320px; }
+  .ach-toast.show { transform:translateX(0); }
+  .ach-toast .small { font-size:11px; color:#333; margin-top:3px; font-weight:normal; }
+
+  #mobileControls { position:absolute; inset:0; pointer-events:none; z-index:4; }
+  #joystick { position:absolute; bottom:30px; left:30px; width:120px; height:120px;
+    border-radius:50%; background:rgba(120,80,220,.2); border:2px solid rgba(120,80,220,.5);
+    pointer-events:auto; touch-action:none; }
+  #joystickKnob { position:absolute; left:50%; top:50%; width:50px; height:50px;
+    margin:-25px 0 0 -25px; border-radius:50%;
+    background:radial-gradient(circle,#aa66ff,#5522aa); border:2px solid #cc88ff;
+    pointer-events:none; }
+  #fireBtn { position:absolute; bottom:40px; right:30px; width:90px; height:90px;
+    border-radius:50%; background:radial-gradient(circle,#ff4422,#aa2200);
+    border:3px solid #ff8866; pointer-events:auto; touch-action:none;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:bold; color:#fff; font-size:14px;
+    box-shadow:0 0 25px rgba(255,80,0,.6); }
+  #weaponBtn { position:absolute; bottom:140px; right:40px; width:70px; height:70px;
+    border-radius:50%; background:radial-gradient(circle,#4488ff,#2244aa);
+    border:2px solid #88aaff; pointer-events:auto; touch-action:none;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:bold; color:#fff; font-size:11px; }
+  #shopBtn { position:absolute; top:80px; right:14px; width:60px; height:60px;
+    border-radius:50%; background:radial-gradient(circle,#ffaa44,#aa6600);
+    border:2px solid #ffdd88; pointer-events:auto; touch-action:none;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:bold; color:#fff; font-size:11px; }
+  .mobile-only { display:none; }
+  @media (pointer:coarse) { .mobile-only { display:flex; } }
+  @media (max-width:600px) {
+    .hud-block { padding:5px 8px; font-size:11px; }
+    .hp-bar { width:130px; height:12px; }
+    #score { font-size:15px; }
+    .overlay h1 { font-size:26px; }
+    .panel { padding:14px 16px; }
+  }
+
+  #miniGameOverlay { position:absolute; inset:0; display:flex; align-items:center;
+    justify-content:center; background:#000; z-index:20; flex-direction:column; }
+  #miniGameOverlay.hidden { display:none !important; }
+  #miniCanvas { display:block; max-width:100%; max-height:calc(100% - 200px);
+    border:2px solid #7744cc; border-radius:10px;
+    box-shadow:0 0 50px rgba(120,60,220,.6); background:#000; }
+  #miniGameHeader { display:flex; justify-content:space-between; align-items:center;
+    width:100%; max-width:900px; padding:8px 16px; gap:12px; }
+  #miniGameHeader h3 { color:#ffcc44; font-size:18px; }
+  #miniGameHud { display:flex; gap:16px; font-size:14px; align-items:center; }
+  #miniGameHud .score-mini { color:#ffdd44; font-weight:bold; font-size:18px; }
+  #miniGameHud .coins-mini { color:#ffaa44; font-weight:bold; font-size:18px; }
+  #miniGameControls { padding:8px; display:flex; gap:8px; justify-content:center;
+    flex-wrap:wrap; }
+  #miniGameControls button { padding:10px 22px; font-size:14px; font-weight:bold;
+    background:linear-gradient(180deg,#44cc66,#228844); border:2px solid #88ffaa;
+    color:#fff; border-radius:8px; cursor:pointer; }
+  #miniGameControls button.close-mini { background:#444; border-color:#777; }
+  #miniGameControls button.back-mini {
+    background:linear-gradient(180deg,#4488ff,#2244cc); border-color:#88aaff; }
+
+  #miniDifficultySelector { padding:8px 16px; display:flex; gap:8px;
+    justify-content:center; flex-wrap:wrap; }
+  .mini-diff-btn { padding:8px 18px; font-size:13px; border-radius:8px;
+    border:2px solid #555; background:#333; color:#ccc; font-weight:bold;
+    cursor:pointer; transition:transform .12s; }
+  .mini-diff-btn:hover:not(:disabled) { transform:scale(1.05); }
+  .mini-diff-btn:disabled { opacity:0.5; cursor:not-allowed; }
+  .mini-diff-btn.active { color:#fff; }
+
+  .arcade-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+    gap:12px; margin:12px 0; }
+  .arcade-card { background:linear-gradient(180deg,rgba(80,40,120,.5),rgba(30,15,50,.6));
+    border:2px solid #7744cc; border-radius:12px; padding:18px 16px; cursor:pointer;
+    transition:transform .15s, box-shadow .15s; text-align:center; }
+  .arcade-card:hover { transform:translateY(-4px); box-shadow:0 8px 30px rgba(120,60,220,.7);
+    border-color:#cc88ff; }
+  .arcade-card .icon { font-size:48px; margin-bottom:8px; }
+  .arcade-card .title { color:#fff; font-weight:bold; font-size:16px; margin-bottom:4px; }
+  .arcade-card .desc { color:#aaa; font-size:12px; line-height:1.4; }
+
+  .exchange-box { background:linear-gradient(180deg,rgba(80,40,120,.5),rgba(30,15,50,.6));
+    border:2px solid #7744cc; border-radius:12px; padding:20px; margin:10px 0; }
+  .exchange-box h3 { color:#ffcc44; margin-bottom:12px; font-size:18px; text-align:center; }
+  .exchange-row { display:flex; justify-content:space-between; align-items:center;
+    padding:10px 14px; margin-bottom:8px; background:rgba(60,30,100,.4);
+    border:1px solid rgba(120,80,220,.5); border-radius:8px; }
+  .exchange-row .info { flex:1; }
+  .exchange-row .info .t { color:#fff; font-size:14px; font-weight:bold; }
+  .exchange-row .info .d { color:#aaa; font-size:11px; margin-top:2px; }
+  .exchange-row button { padding:8px 16px; font-size:13px;
+    background:linear-gradient(180deg,#ffcc44,#aa8800); border:1px solid #ffee88;
+    color:#000; border-radius:6px; font-weight:bold; cursor:pointer; }
+  .exchange-row button:disabled { background:#333; border-color:#555; color:#777; cursor:not-allowed; }
+
+  .coins-display { background:linear-gradient(90deg,#ffaa44,#ffcc44);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    font-weight:bold; font-size:18px; }
+
+  .ach-filter { display:flex; gap:4px; margin-bottom:10px; flex-wrap:wrap; justify-content:center; }
+  .ach-filter .tab { font-size:11px; padding:6px 10px; }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div class="hud-block">
+    <div style="font-size:11px;color:#ffcc66;">IRON MAN</div>
+    <div id="hp-text">HP: 100 / 100</div>
+    <div class="hp-bar"><div class="hp-fill" id="hp-fill"></div><div class="shield-bar" id="shield-bar"></div></div>
+    <div id="allies">Дроны: 0</div>
+    <div id="weapon-ind">⚡ Repulsor</div>
+    <div id="buffs"></div>
+  </div>
+  <div class="hud-block" style="text-align:right;">
+    <div id="score">0</div>
+    <div id="money">$0 · 💎0</div>
+    <div id="goal">Цель: 500</div>
+    <div id="wave">Волна: 1</div>
+  </div>
+</div>
+
+<div id="mobileControls" class="mobile-only">
+  <div id="joystick"><div id="joystickKnob"></div></div>
+  <div id="fireBtn">FIRE</div>
+  <div id="weaponBtn">WPN</div>
+  <div id="shopBtn">SHOP</div>
+</div>
+
+<div class="ach-toast" id="achToast"></div>
+
+<div class="overlay" id="mainMenu">
+  <h1>IRON MAN: PLUTO DEFENSE</h1>
+  <p style="color:#ffcc44;font-size:14px;">MEGA EDITION · 5 сложностей · Классы · Достижения · Мини-игры</p>
+  <div id="authSection">
+    <div class="panel" style="max-width:400px;margin-top:10px;">
+      <h2>🔐 Вход</h2>
+      <div class="sub">Аккаунт сохраняется локально</div>
+      <input id="loginName" placeholder="Логин" maxlength="20">
+      <input id="loginPass" type="password" placeholder="Пароль" maxlength="30">
+      <div style="text-align:center;margin-top:8px;">
+        <button class="green" id="loginBtn">Войти</button>
+        <button class="blue" id="registerBtn">Регистрация</button>
+      </div>
+      <div class="sub" style="margin-top:8px;color:#ff8888;" id="authMsg"></div>
+    </div>
+  </div>
+  <div id="mainPanel" class="hidden">
+    <div class="panel" style="max-width:560px;margin-top:10px;">
+      <h2>👤 <span id="userNameDisplay">Гость</span></h2>
+      <div class="sub">💎 Алмазы: <span id="diaDisplay" style="color:#88ddff;font-weight:bold;">0</span>
+        · 🪙 Монеты: <span id="coinDisplay" style="color:#ffcc44;font-weight:bold;">0</span>
+        · 🏆 <span id="achCount" style="color:#ffdd44;">0</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;">
+        <button class="gold" id="startGameBtn">🎮 ИГРАТЬ (выбор сложности)</button>
+        <button class="purple" id="endlessBtn">♾ БЕСКОНЕЧНЫЙ РЕЖИМ</button>
+        <div style="display:flex;gap:6px;">
+          <button class="blue" id="shopMenuBtn" style="flex:1;">🛒 МАГАЗИН</button>
+          <button class="blue" id="classesBtn" style="flex:1;">⚔ КЛАССЫ</button>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="green" id="achievementsBtn" style="flex:1;">🏆 ДОСТИЖЕНИЯ</button>
+          <button class="green" id="questsBtn" style="flex:1;">📋 КВЕСТЫ</button>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="gold" id="arcadeBtn" style="flex:1;">🕹 АРКАДА</button>
+          <button class="gold" id="exchangeBtn" style="flex:1;">💱 ОБМЕН</button>
+        </div>
+        <button class="purple" id="leaderboardBtn">👑 ТАБЛИЦА ЛИДЕРОВ</button>
+        <button class="gray" id="logoutBtn">Выйти</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="difficultyMenu">
+  <h2>Выбор сложности</h2>
+  <div class="difficulty-grid">
+    <button class="diff-btn diff-easy" data-diff="easy">
+      <span>🟢 Лёгкий</span><span>Цель: 500</span>
+    </button>
+    <button class="diff-btn diff-normal" data-diff="normal">
+      <span>🔵 Нормальный</span><span>Цель: 1 000</span>
+    </button>
+    <button class="diff-btn diff-hard" data-diff="hard">
+      <span>🟠 Трудный</span><span>Цель: 10 000</span>
+    </button>
+    <button class="diff-btn diff-extreme" data-diff="extreme">
+      <span>🔴 Экстрим</span><span>Цель: 100 000</span>
+    </button>
+    <button class="diff-btn diff-impossible" data-diff="impossible">
+      <span>💀 Невозможный</span><span>Цель: 500 000 · Враги с 1 удара</span>
+    </button>
+  </div>
+  <button class="gray" data-back>← Назад</button>
+</div>
+
+<div class="overlay hidden" id="menuShop">
+  <div class="panel">
+    <h2>🛒 МАГАЗИН</h2>
+    <div class="sub">💎 Алмазы: <span id="shopDia">0</span> · Зарабатывай алмазы за прохождения и достижения</div>
+    <div class="tabs" id="shopTabs">
+      <div class="tab active" data-shop-tab="permanent">Постоянные</div>
+      <div class="tab" data-shop-tab="consumable">Расходники</div>
+    </div>
+    <div id="menuShopItems"></div>
+    <div style="text-align:center;margin-top:12px;">
+      <button class="gray" data-back>← Назад в меню</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="classesMenu">
+  <div class="panel">
+    <h2>⚔ ВЫБОР КЛАССА</h2>
+    <div class="sub">💎 Алмазы: <span id="classDia">0</span> · Класс применяется на следующую игру</div>
+    <div id="classList" class="grid"></div>
+    <div style="text-align:center;margin-top:12px;">
+      <button class="gray" data-back>← Назад в меню</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="achievementsMenu">
+  <div class="panel">
+    <h2>🏆 ДОСТИЖЕНИЯ</h2>
+    <div class="sub">Выполнено: <span id="achDone">0</span> / <span id="achTotal">0</span></div>
+    <div class="ach-filter" id="achFilter">
+      <div class="tab active" data-ach-filter="all">Все</div>
+      <div class="tab" data-ach-filter="game">🎮 Игра</div>
+      <div class="tab" data-ach-filter="arcade">🕹 Аркада</div>
+      <div class="tab" data-ach-filter="classes">⚔ Классы</div>
+      <div class="tab" data-ach-filter="coins">💰 Монеты</div>
+      <div class="tab" data-ach-filter="other">🏅 Прочее</div>
+    </div>
+    <div class="ach-filter" id="achSubFilter" style="margin-bottom:10px;"></div>
+    <div id="achList" class="grid"></div>
+    <div style="text-align:center;margin-top:12px;">
+      <button class="gray" data-back>← Назад в меню</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="questsMenu">
+  <div class="panel">
+    <h2>📋 КВЕСТЫ</h2>
+    <div class="tabs" id="questTabs">
+      <div class="tab active" data-quest-tab="daily">Ежедневные</div>
+      <div class="tab" data-quest-tab="weekly">Еженедельные</div>
+      <div class="tab" data-quest-tab="monthly">Ежемесячные</div>
+    </div>
+    <div id="questList"></div>
+    <div style="text-align:center;margin-top:12px;">
+      <button class="gray" data-back>← Назад в меню</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="leaderboardMenu">
+  <div class="panel">
+    <h2>👑 ТАБЛИЦА ЛИДЕРОВ</h2>
+    <div class="sub">Бесконечный режим — лучшие результаты</div>
+    <div id="lbList"></div>
+    <div style="text-align:center;margin-top:12px;">
+      <button class="gray" data-back>← Назад в меню</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="arcadeMenu">
+  <div class="panel">
+    <h2>🕹 АРКАДА</h2>
+    <div class="sub">🪙 Монеты: <span id="arcadeCoins" class="coins-display">0</span>
+      · Каждое очко = монеты по сложности · Ультрон каждые 50 очков = +10</div>
+    <div class="arcade-grid">
+      <div class="arcade-card" data-mini="flappy">
+        <div class="icon">🐦</div>
+        <div class="title">Flappy Bird</div>
+        <div class="desc">Клик / тап — взмах. Пролетай между трубами.</div>
+      </div>
+      <div class="arcade-card" data-mini="mario">
+        <div class="icon">🍄</div>
+        <div class="title">Mario Runner</div>
+        <div class="desc">Прыгай через препятствия. Пробел / тап.</div>
+      </div>
+      <div class="arcade-card" data-mini="dino">
+        <div class="icon">🦖</div>
+        <div class="title">Dino Run</div>
+        <div class="desc">Классический динозаврик. Прыгай через кактусы.</div>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:12px;">
+      <button class="gray" data-back>← Назад в меню</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="exchangeMenu">
+  <div class="panel">
+    <h2>💱 ОБМЕН ВАЛЮТ</h2>
+    <div class="sub">🪙 Монеты: <span id="exchangeCoins" class="coins-display">0</span>
+      · 💎 Алмазы: <span id="exchangeDia" style="color:#88ddff;font-weight:bold;">0</span></div>
+    <div class="exchange-box">
+      <h3>Варианты обмена</h3>
+      <div class="exchange-row">
+        <div class="info">
+          <div class="t">💎 1 Алмаз</div>
+          <div class="d">Стоимость: 100 🪙</div>
+        </div>
+        <button id="exDia1Btn">Обменять</button>
+      </div>
+      <div class="exchange-row">
+        <div class="info">
+          <div class="t">💎 5 Алмазов</div>
+          <div class="d">Стоимость: 500 🪙</div>
+        </div>
+        <button id="exDia5Btn">Обменять</button>
+      </div>
+      <div class="exchange-row">
+        <div class="info">
+          <div class="t">💵 Стартовый капитал $1000</div>
+          <div class="d">Стоимость: 50 🪙 · Действует в следующей игре</div>
+        </div>
+        <button id="exMoneyBtn">Обменять</button>
+      </div>
+    </div>
+    <div class="sub" style="margin-top:10px;">Купленный стартовый капитал: <span id="exStartMoney" style="color:#66ff99;font-weight:bold;">$0</span></div>
+    <div style="text-align:center;margin-top:12px;">
+      <button class="gray" data-back>← Назад в меню</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="inGameShop">
+  <div class="panel">
+    <h2>🛒 БОЕВОЙ МАГАЗИН</h2>
+    <div class="sub">$: <span id="shopMoney">0</span> · Улучшения действуют только в текущей игре</div>
+    <div class="tabs" id="inGameShopTabs">
+      <div class="tab active" data-igshop-tab="cons">Расходники</div>
+      <div class="tab" data-igshop-tab="upg">Улучшения</div>
+    </div>
+    <div id="inGameShopItems"></div>
+    <div style="text-align:center;margin-top:12px;">
+      <button class="green" id="closeInShopBtn">Продолжить бой</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="gameOverMenu">
+  <h1 id="goTitle">ИГРА ОКОНЧЕНА</h1>
+  <div id="goStats" style="color:#fff;font-size:15px;text-align:center;margin:10px 0;"></div>
+  <button class="gold" id="retryBtn">Играть снова</button>
+  <button class="gray" id="backToMenuBtn">В главное меню</button>
+</div>
+
+<div id="miniGameOverlay" class="hidden">
+  <div id="miniGameHeader">
+    <h3 id="miniTitle">Flappy Bird</h3>
+    <div id="miniGameHud">
+      <span>Очки: <span class="score-mini" id="miniScore">0</span></span>
+      <span>Монеты: <span class="coins-mini" id="miniCoins">0</span></span>
+    </div>
+  </div>
+  <canvas id="miniCanvas" width="900" height="500"></canvas>
+  <div id="miniDifficultySelector">
+    <button class="mini-diff-btn active" data-diff="easy" style="background:linear-gradient(180deg,#44aa66,#226644);border-color:#88ffaa;color:#fff;">🟢 Лёгкая · 1🪙</button>
+    <button class="mini-diff-btn" data-diff="medium">🟡 Средняя · 3🪙</button>
+    <button class="mini-diff-btn" data-diff="hard">🔴 Сложная · 5🪙</button>
+  </div>
+  <div id="miniGameControls">
+    <button id="miniStartBtn">▶ Старт</button>
+    <button class="back-mini" id="miniExitBtn">← Выйти в аркаду</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ============================================================
+  //  БАЗОВОЕ
+  // ============================================================
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0;
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const fmt = n => n.toLocaleString('ru-RU');
+  const isMobile = () => window.matchMedia('(pointer:coarse)').matches;
+
+  const OVERLAYS = ['mainMenu','difficultyMenu','menuShop','classesMenu',
+    'achievementsMenu','questsMenu','leaderboardMenu','inGameShop','gameOverMenu',
+    'arcadeMenu','exchangeMenu'];
+
+  function hideAllOverlays() {
+    for (const id of OVERLAYS) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+    const mg = document.getElementById('miniGameOverlay');
+    if (mg) mg.classList.add('hidden');
+  }
+  function showOverlay(id) {
+    hideAllOverlays();
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('hidden');
+  }
+
+  // ============================================================
+  //  СОСТОЯНИЕ ИГРЫ
+  // ============================================================
+  const G = {
+    running: false, paused: false, gameOver: false,
+    mode: 'classic', difficulty: 'normal', target: 1000,
+    hp: 100, maxHp: 100,
+    score: 0, money: 0, diamondsEarned: 0,
+    allies: [], allyLimit: 3,
+    kills: 0, thanosKills: 0, ultronKills: 0,
+    wave: 1,
+    nextThanosScore: 400, nextUltronScore: 1000,
+    thanosAlive: false, ultronAlive: false,
+    damageTakenThisRun: 0,
+    usedRepulsor: false, usedAkm: false,
+    weapons: {
+      hand: { name: 'Repulsor', dmg: 12, fireRate: 260, speed: 900, ammo: Infinity, color: '#66ddff', size: 4 },
+      akm:  { name: 'AKM', dmg: 7, fireRate: 90, speed: 1200, ammo: 300, color: '#ffcc44', size: 3 }
+    },
+    currentWeapon: 'hand',
+    lastShot: 0, killsSinceDrop: 0,
+    classId: 'none',
+    juggernautBonus: 1,
+    survivorBuffUntil: 0, survivorBuffMult: 1,
+    gameStartTime: 0,
+    speedLevel: 0,
+    allyDmgLevel: 0,
+    allyFireRateLevel: 0,
+    handDmgLevel: 0,
+    akmDmgLevel: 0,
+    akmFireRateLevel: 0,
+    shieldUntil: 0,
+    shieldTotalMs: 2000
+  };
+
+  const mini = {
+    active: false, game: null, running: false, score: 0,
+    canvas: null, ctx: null, W: 900, H: 500,
+    rafId: null, lastTime: 0,
+    difficulty: 'easy',
+    ultronCounter: 0,
+    state: {}, onUpdate: null, onDraw: null, onInput: null
+  };
+
+  const MINI_DIFFICULTY = {
+    easy:   { label: '🟢 Лёгкая',  speedMult: 1.0, gravityMult: 1.0, coinPerPoint: 1 },
+    medium: { label: '🟡 Средняя', speedMult: 2.0, gravityMult: 1.3, coinPerPoint: 3 },
+    hard:   { label: '🔴 Сложная', speedMult: 3.0, gravityMult: 1.6, coinPerPoint: 5 }
+  };
+
+  function updateMiniDiffBtns() {
+    document.querySelectorAll('.mini-diff-btn').forEach(b => {
+      if (b.dataset.diff === mini.difficulty) {
+        b.classList.add('active');
+        if (mini.difficulty === 'easy') {
+          b.style.background = 'linear-gradient(180deg,#44aa66,#226644)';
+          b.style.borderColor = '#88ffaa';
+        } else if (mini.difficulty === 'medium') {
+          b.style.background = 'linear-gradient(180deg,#cc8833,#885522)';
+          b.style.borderColor = '#ffdd88';
+        } else {
+          b.style.background = 'linear-gradient(180deg,#cc4444,#882222)';
+          b.style.borderColor = '#ff8888';
+        }
+        b.style.color = '#fff';
+      } else {
+        b.classList.remove('active');
+        b.style.background = '#333';
+        b.style.color = '#ccc';
+        b.style.borderColor = '#555';
+      }
+    });
+  }
+  function setMiniDiffButtonsDisabled(disabled) {
+    document.querySelectorAll('.mini-diff-btn').forEach(b => b.disabled = disabled);
+  }
+
+  // ============================================================
+  //  АККАУНТЫ
+  // ============================================================
+  const SAVE_KEY = 'ironman_pluto_mega_v3';
+  const LB_KEY = 'ironman_pluto_lb_v1';
+
+  function loadDB() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem('ironman_pluto_mega_v2');
+      return raw ? JSON.parse(raw) : { accounts: {} };
+    } catch (e) { return { accounts: {} }; }
+  }
+  function saveDB(db) {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(db)); } catch (e) {}
+  }
+
+  let DB = loadDB();
+  let currentAccount = null;
+
+  function newAccount(name, pass) {
+    return {
+      name, pass,
+      diamonds: 0,
+      coins: 0,
+      startMoneyBonus: 0,
+      selectedClass: 'none',
+      unlockedClasses: ['none'],
+      shopPermanent: {},
+      stats: {
+        easyCleared: false, normalCleared: false, hardCleared: false,
+        extremeCleared: false, impossibleCleared: false,
+        totalKills: 0, totalThanosKills: 0, totalUltronKills: 0,
+        totalGamesPlayed: 0, endlessBestScore: 0, endlessGamesPlayed: 0,
+        totalCoinsEarned: 0, arcadeUltronsKilled: 0,
+        flappyBest: 0, marioBest: 0, dinoBest: 0,
+        richUnlocked: false
+      },
+      achievements: {},
+      quests: { daily: {}, weekly: {}, monthly: {}, lastReset: { daily: 0, weekly: 0, monthly: 0 } },
+      questProgress: {}
+    };
+  }
+
+  function getAcc() { return currentAccount ? DB.accounts[currentAccount] : null; }
+  function persist() { if (currentAccount) saveDB(DB); }
+
+  // ============================================================
+  //  ДОСТИЖЕНИЯ (с категориями)
+  // ============================================================
+  const ACHIEVEMENTS = [
+    // ─── ИГРА: ЛЁГКИЕ ───
+    { id: 'clear_easy', name: 'Первые шаги', desc: 'Пройди лёгкую сложность', dia: 50, cat: 'game', sub: 'easy' },
+    { id: 'no_damage_easy', name: 'Безупречно (лёгкий)', desc: 'Пройди лёгкую без урона', dia: 150, cat: 'game', sub: 'easy' },
+    { id: 'kill_100', name: 'Сотня', desc: 'Убей 100 врагов', dia: 50, cat: 'game', sub: 'easy' },
+    { id: 'class_engineer', name: 'Инженер', desc: 'Купи класс Инженера', dia: 100, cat: 'classes' },
+    { id: 'class_survivor', name: 'Выживший', desc: 'Купи класс Выжившего', dia: 150, cat: 'classes' },
+
+    // ─── ИГРА: СРЕДНИЕ ───
+    { id: 'clear_normal', name: 'Солдат Плутона', desc: 'Пройди нормальную сложность', dia: 100, cat: 'game', sub: 'medium' },
+    { id: 'no_damage_normal', name: 'Безупречно (норма)', desc: 'Пройди нормальную без урона', dia: 300, cat: 'game', sub: 'medium' },
+    { id: 'repulsor_only', name: 'Только репульсор', desc: 'Пройди сложность, стреляя только репульсором', dia: 400, cat: 'game', sub: 'medium' },
+    { id: 'akm_only', name: 'AKM-мастер', desc: 'Пройди сложность, стреляя только AKM', dia: 400, cat: 'game', sub: 'medium' },
+    { id: 'kill_500', name: 'Палач', desc: 'Убей 500 врагов', dia: 200, cat: 'game', sub: 'medium' },
+    { id: 'thanos_10', name: 'Титан-убийца', desc: 'Убей 10 Таносов', dia: 200, cat: 'game', sub: 'medium' },
+    { id: 'class_juggernaut', name: 'Джаггернаут', desc: 'Купи класс Джаггернаута', dia: 200, cat: 'classes' },
+
+    // ─── ИГРА: СЛОЖНЫЕ ───
+    { id: 'clear_hard', name: 'Ветеран', desc: 'Пройди трудную сложность', dia: 200, cat: 'game', sub: 'hard' },
+    { id: 'no_damage_hard', name: 'Безупречно (трудно)', desc: 'Пройди трудную без урона', dia: 800, cat: 'game', sub: 'hard' },
+    { id: 'kill_2000', name: 'Машина смерти', desc: 'Убей 2000 врагов', dia: 800, cat: 'game', sub: 'hard' },
+    { id: 'thanos_50', name: 'Гроза Таносов', desc: 'Убей 50 Таносов', dia: 800, cat: 'game', sub: 'hard' },
+    { id: 'ultron_5', name: 'Охотник на Ультронов', desc: 'Убей 5 Ультронов', dia: 300, cat: 'game', sub: 'hard' },
+
+    // ─── ИГРА: ЭКСТРИМ / НЕВОЗМОЖНО ───
+    { id: 'clear_extreme', name: 'Экстремал', desc: 'Пройди экстрим', dia: 500, cat: 'game', sub: 'extreme' },
+    { id: 'no_damage_extreme', name: 'Безупречно (экстрим)', desc: 'Пройди экстрим без урона', dia: 2000, cat: 'game', sub: 'extreme' },
+    { id: 'clear_impossible', name: 'НЕВОЗМОЖНО — ВОЗМОЖНО', desc: 'Пройди невозможную сложность', dia: 2000, cat: 'game', sub: 'extreme' },
+    { id: 'no_damage_impossible', name: 'Безупречно (невозможно)', desc: 'Пройди невозможную без урона', dia: 5000, cat: 'game', sub: 'extreme' },
+    { id: 'ultron_20', name: 'Кошмар Ультрона', desc: 'Убей 20 Ультронов', dia: 1200, cat: 'game', sub: 'extreme' },
+    { id: 'win_all_diff', name: 'Абсолютный чемпион', desc: 'Пройди все 5 сложностей', dia: 5000, cat: 'game', sub: 'extreme' },
+
+    // ─── БЕСКОНЕЧНЫЙ РЕЖИМ ───
+    { id: 'endless_1k', name: 'Бесконечник I', desc: '1000 очков в бесконечном режиме', dia: 50, cat: 'game', sub: 'endless' },
+    { id: 'endless_5k', name: 'Бесконечник II', desc: '5000 очков в бесконечном режиме', dia: 150, cat: 'game', sub: 'endless' },
+    { id: 'endless_20k', name: 'Бесконечник III', desc: '20000 очков в бесконечном режиме', dia: 400, cat: 'game', sub: 'endless' },
+    { id: 'endless_50k', name: 'Бесконечник IV', desc: '50000 очков в бесконечном режиме', dia: 1000, cat: 'game', sub: 'endless' },
+    { id: 'endless_100k', name: 'ЛЕГЕНДА', desc: '100000 в бесконечном режиме', dia: 3000, cat: 'game', sub: 'endless' },
+
+    // ─── АРКАДА: ЛЁГКИЕ ───
+    { id: 'flappy_10', name: 'Птичка-новичок', desc: '10 очков во Flappy Bird', dia: 20, cat: 'arcade', sub: 'easy' },
+    { id: 'mario_10', name: 'Марио-новичок', desc: '10 очков в Mario Runner', dia: 20, cat: 'arcade', sub: 'easy' },
+    { id: 'dino_10', name: 'Дино-новичок', desc: '10 очков в Dino Run', dia: 20, cat: 'arcade', sub: 'easy' },
+    { id: 'arcade_ultron_1', name: 'Первый Ультрон', desc: 'Убей Ультрона в аркаде', dia: 30, cat: 'arcade', sub: 'easy' },
+
+    // ─── АРКАДА: СРЕДНИЕ ───
+    { id: 'flappy_30', name: 'Птичка-любитель', desc: '30 очков во Flappy Bird', dia: 50, cat: 'arcade', sub: 'medium' },
+    { id: 'mario_30', name: 'Марио-любитель', desc: '30 очков в Mario Runner', dia: 50, cat: 'arcade', sub: 'medium' },
+    { id: 'dino_30', name: 'Дино-любитель', desc: '30 очков в Dino Run', dia: 50, cat: 'arcade', sub: 'medium' },
+    { id: 'arcade_ultron_5', name: 'Истребитель Ультронов', desc: 'Убей 5 Ультронов в аркаде', dia: 100, cat: 'arcade', sub: 'medium' },
+
+    // ─── АРКАДА: СЛОЖНЫЕ ───
+    { id: 'flappy_50', name: 'Птичка-профи', desc: '50 очков во Flappy Bird', dia: 80, cat: 'arcade', sub: 'hard' },
+    { id: 'mario_50', name: 'Марио-профи', desc: '50 очков в Mario Runner', dia: 80, cat: 'arcade', sub: 'hard' },
+    { id: 'dino_50', name: 'Дино-профи', desc: '50 очков в Dino Run', dia: 80, cat: 'arcade', sub: 'hard' },
+    { id: 'arcade_hard_20', name: 'Хардкорщик', desc: '20 очков на сложной сложности в аркаде', dia: 150, cat: 'arcade', sub: 'hard' },
+    { id: 'arcade_ultron_20', name: 'Охотник на Ультронов (аркада)', desc: 'Убей 20 Ультронов в аркаде', dia: 400, cat: 'arcade', sub: 'hard' },
+
+    // ─── МОНЕТЫ ───
+    { id: 'coins_100', name: 'Сотня монет', desc: 'Накопи 100 монет', dia: 20, cat: 'coins' },
+    { id: 'coins_500', name: 'Пятихатка', desc: 'Накопи 500 монет', dia: 50, cat: 'coins' },
+    { id: 'coins_1000', name: '💰 Тысячник', desc: 'Накопи 1000 монет — награда: класс Богач', dia: 100, cat: 'coins' },
+    { id: 'coins_5000', name: 'Мешок золота', desc: 'Накопи 5000 монет', dia: 500, cat: 'coins' },
+
+    // ─── КЛАССЫ ───
+    { id: 'class_rich', name: '💰 Богач', desc: 'Получи класс Богача за квест «Тысячник»', dia: 300, cat: 'classes' },
+
+    // ─── ПРОЧЕЕ ───
+    { id: 'play_10', name: 'Постоянный клиент', desc: 'Сыграй 10 игр', dia: 50, cat: 'other' },
+    { id: 'play_50', name: 'Фанат', desc: 'Сыграй 50 игр', dia: 300, cat: 'other' },
+    { id: 'shop_max_all', name: 'Полный арсенал', desc: 'Улучши все предметы магазина до максимума', dia: 300, cat: 'other' }
+  ];
+
+  const ACH_SUB_LABELS = {
+    easy: '🟢 Лёгкие', medium: '🔵 Средние', hard: '🟠 Сложные',
+    extreme: '🔴 Экстрим/Невозможные', endless: '💀 Бесконечный'
+  };
+
+  function checkAchievement(id) {
+    const acc = getAcc();
+    if (!acc || acc.achievements[id]) return;
+    const ach = ACHIEVEMENTS.find(a => a.id === id);
+    if (!ach) return;
+    acc.achievements[id] = true;
+    acc.diamonds += ach.dia;
+    // ОСОБАЯ НАГРАДА: за coins_1000 выдаём класс Богач
+    if (id === 'coins_1000' && !acc.unlockedClasses.includes('rich')) {
+      acc.unlockedClasses.push('rich');
+      acc.stats.richUnlocked = true;
+      showAchToast('🎁 КЛАСС БОГАЧ РАЗБЛОКИРОВАН!', '+100 💎 · +класс Богач');
+    } else {
+      showAchToast(ach.name, `+${ach.dia} 💎`);
+    }
+    persist();
+    updateAccountUI();
+  }
+
+  function showAchToast(title, sub) {
+    const el = document.getElementById('achToast');
+    el.innerHTML = `🏆 ${title}<div class="small">${sub}</div>`;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 3500);
+  }
+
+  // ============================================================
+  //  КЛАССЫ (Богач — только награда)
+  // ============================================================
+  const CLASSES = [
+    { id: 'none', name: 'Стандартный', desc: 'Iron Man по умолчанию. Без бонусов.', price: 0 },
+    { id: 'engineer', name: 'Инженер', desc: 'Стартует с 5 дронами. Максимум дронов: 50.', price: 300 },
+    { id: 'juggernaut', name: 'Джаггернаут', desc: 'За каждое убийство +10% к урону (накапливается).', price: 5000 },
+    { id: 'survivor', name: 'Выживший', desc: 'За убийство Ультрона — x3 к урону на 5 минут.', price: 1000 },
+    // Богач: price: -1 означает "нельзя купить"
+    { id: 'rich', name: '💰 Богач', desc: 'Награда за квест «Тысячник». +$5000 старт. Монеты и алмазы ×3.', price: -1, rewardOnly: true }
+  ];
+
+  // ============================================================
+  //  МАГАЗИН В МЕНЮ
+  // ============================================================
+  const MENU_SHOP = [
+    { id: 'perm_hp', name: 'Усиленная броня', desc: '+10 к макс HP за уровень (макс 10)', tab: 'permanent', max: 10, basePrice: 30, perLevel: 20 },
+    { id: 'perm_dmg_hand', name: 'Урон репульсора', desc: '+2 урона рукой за уровень (макс 10)', tab: 'permanent', max: 10, basePrice: 40, perLevel: 25 },
+    { id: 'perm_dmg_akm', name: 'Урон AKM', desc: '+2 урона AKM за уровень (макс 10)', tab: 'permanent', max: 10, basePrice: 35, perLevel: 20 },
+    { id: 'perm_speed', name: 'Скорость', desc: '+5% скорости за уровень (макс 10)', tab: 'permanent', max: 10, basePrice: 25, perLevel: 15 },
+    { id: 'perm_allies', name: 'Лимит дронов', desc: '+1 к лимиту дронов (макс 20)', tab: 'permanent', max: 20, basePrice: 20, perLevel: 15 },
+    { id: 'cons_heal', name: 'Аптечка', desc: '+50 HP в начале следующей игры', tab: 'consumable', max: 99, basePrice: 5 },
+    { id: 'cons_start_money', name: 'Стартовый капитал', desc: '+1000$ в начале игры', tab: 'consumable', max: 99, basePrice: 8 }
+  ];
+
+  const IN_GAME_CONS = [
+    { id: 'shield', name: '🛡 Щит', desc: 'Неуязвимость на 2 секунды', price: 250,
+      canBuy: () => true,
+      buy: () => {
+        G.shieldUntil = Math.max(G.shieldUntil, Date.now()) + 2000;
+        player.invuln = Math.max(player.invuln, (G.shieldUntil - Date.now()) / 1000);
+      } },
+    { id: 'heal', name: 'Аптечка', desc: '+40 HP', price: 150,
+      canBuy: () => G.hp < G.maxHp,
+      buy: () => { G.hp = Math.min(G.maxHp, G.hp + 40); } },
+    { id: 'akm_ammo', name: 'Патроны AKM', desc: '+150 патронов', price: 200,
+      canBuy: () => true,
+      buy: () => { G.weapons.akm.ammo += 150; } },
+    { id: 'ally', name: 'Дрон', desc: '+1 дрон', price: 300,
+      canBuy: () => G.allies.length < G.allyLimit,
+      buy: () => { spawnAlly(); } }
+  ];
+
+  const IN_GAME_UPG = [
+    { id: 'upg_speed', name: '⚡ Скорость', desc: '+7% скорости за уровень', max: 10,
+      basePrice: 200, perLevel: 150,
+      getLevel: () => G.speedLevel || 0,
+      apply: () => { G.speedLevel = (G.speedLevel || 0) + 1; } },
+    { id: 'upg_ally_dmg', name: '🤖 Урон дронов', desc: '+3 урона дронам за уровень', max: 10,
+      basePrice: 250, perLevel: 180,
+      getLevel: () => G.allyDmgLevel || 0,
+      apply: () => { G.allyDmgLevel = (G.allyDmgLevel || 0) + 1; } },
+    { id: 'upg_ally_fire', name: '🤖💨 Скорострельность дронов',
+      desc: '−15% задержки между выстрелами дронов за уровень (только Инженер)',
+      max: 5, basePrice: 320, perLevel: 220,
+      condition: () => G.classId === 'engineer',
+      getLevel: () => G.allyFireRateLevel || 0,
+      apply: () => { G.allyFireRateLevel = (G.allyFireRateLevel || 0) + 1; } },
+    { id: 'upg_hand_dmg', name: '⚡ Урон репульсора', desc: '+5 урона репульсора за уровень', max: 10,
+      basePrice: 220, perLevel: 160,
+      getLevel: () => G.handDmgLevel || 0,
+      apply: () => { G.handDmgLevel = (G.handDmgLevel || 0) + 1; } },
+    { id: 'upg_akm_dmg', name: '🔫 Урон AKM', desc: '+3 урона AKM за уровень', max: 10,
+      basePrice: 220, perLevel: 160,
+      getLevel: () => G.akmDmgLevel || 0,
+      apply: () => { G.akmDmgLevel = (G.akmDmgLevel || 0) + 1; } },
+    { id: 'upg_akm_fire', name: '💨 Скорострельность AKM', desc: '−20% задержки между выстрелами за уровень', max: 5,
+      basePrice: 350, perLevel: 250,
+      getLevel: () => G.akmFireRateLevel || 0,
+      apply: () => { G.akmFireRateLevel = (G.akmFireRateLevel || 0) + 1; } },
+    { id: 'upg_maxhp', name: '❤ Броня', desc: '+20 к макс HP', max: 10,
+      basePrice: 400, perLevel: 300,
+      getLevel: () => Math.max(0, Math.round((G.maxHp - 100 - (getAcc()?.shopPermanent?.perm_hp || 0) * 10) / 20)),
+      apply: () => { G.maxHp += 20; G.hp += 20; } }
+  ];
+
+  const QUEST_TEMPLATES = {
+    daily: [
+      { id: 'd_kill_30', name: 'Убей 30 врагов', target: 30, reward: 20, stat: 'kills' },
+      { id: 'd_kill_thanos_1', name: 'Убей Таноса', target: 1, reward: 30, stat: 'thanosKills' },
+      { id: 'd_play_2', name: 'Сыграй 2 игры', target: 2, reward: 15, stat: 'gamesPlayed' },
+      { id: 'd_score_1000', name: 'Набери 1000 очков за игру', target: 1, reward: 25, stat: 'gameScore1000' }
+    ],
+    weekly: [
+      { id: 'w_kill_200', name: 'Убей 200 врагов', target: 200, reward: 100, stat: 'kills' },
+      { id: 'w_thanos_10', name: 'Убей 10 Таносов', target: 10, reward: 200, stat: 'thanosKills' },
+      { id: 'w_play_10', name: 'Сыграй 10 игр', target: 10, reward: 80, stat: 'gamesPlayed' },
+      { id: 'w_endless_5000', name: '5000 очков в бесконечном режиме', target: 1, reward: 150, stat: 'endless5000' }
+    ],
+    monthly: [
+      { id: 'm_kill_2000', name: 'Убей 2000 врагов', target: 2000, reward: 500, stat: 'kills' },
+      { id: 'm_thanos_50', name: 'Убей 50 Таносов', target: 50, reward: 800, stat: 'thanosKills' },
+      { id: 'm_play_50', name: 'Сыграй 50 игр', target: 50, reward: 400, stat: 'gamesPlayed' },
+      { id: 'm_clear_hard', name: 'Пройди трудную сложность', target: 1, reward: 600, stat: 'clearedHard' }
+    ]
+  };
+
+  function resetQuestsIfNeeded() {
+    const acc = getAcc();
+    if (!acc) return;
+    const now = Date.now();
+    const DAY = 86400000;
+    const q = acc.quests;
+    if (now - q.lastReset.daily > DAY) { q.daily = {}; q.lastReset.daily = now; }
+    if (now - q.lastReset.weekly > DAY * 7) { q.weekly = {}; q.lastReset.weekly = now; }
+    if (now - q.lastReset.monthly > DAY * 30) { q.monthly = {}; q.lastReset.monthly = now; }
+    persist();
+  }
+
+  function addQuestProgress(stat, amount = 1) {
+    const acc = getAcc();
+    if (!acc) return;
+    if (!acc.questProgress) acc.questProgress = {};
+    acc.questProgress[stat] = (acc.questProgress[stat] || 0) + amount;
+    persist();
+  }
+
+  const keys = {};
+  const mouse = { x: 0, y: 0, down: false };
+  window.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    keys[k] = true;
+    if (k === '1') G.currentWeapon = 'hand';
+    if (k === '2') G.currentWeapon = 'akm';
+    if (k === 'b' && G.running) toggleInGameShop();
+  });
+  window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+  canvas.addEventListener('mousemove', e => {
+    const r = canvas.getBoundingClientRect();
+    mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
+  });
+  canvas.addEventListener('mousedown', e => { if (e.button === 0) mouse.down = true; });
+  canvas.addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  const joy = { x: 0, y: 0, active: false, id: null, cx: 0, cy: 0 };
+  const fireBtn = { down: false };
+
+  function setupMobile() {
+    const joyEl = document.getElementById('joystick');
+    const knob = document.getElementById('joystickKnob');
+    const fireEl = document.getElementById('fireBtn');
+    const weaponEl = document.getElementById('weaponBtn');
+    const shopEl = document.getElementById('shopBtn');
+    if (!joyEl) return;
+
+    function joyStart(e) {
+      e.preventDefault();
+      const r = joyEl.getBoundingClientRect();
+      joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2;
+      joy.active = true;
+      joy.id = e.touches ? e.touches[0].identifier : 'mouse';
+      joyMove(e);
+    }
+    function joyMove(e) {
+      if (!joy.active) return;
+      e.preventDefault();
+      let t = e.touches ? Array.from(e.touches).find(t => t.identifier === joy.id) : e;
+      if (!t) return;
+      let dx = t.clientX - joy.cx, dy = t.clientY - joy.cy;
+      const max = 40;
+      const len = Math.hypot(dx, dy);
+      if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+      joy.x = dx / max; joy.y = dy / max;
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    }
+    function joyEnd(e) {
+      e.preventDefault();
+      joy.active = false; joy.x = 0; joy.y = 0;
+      knob.style.transform = 'translate(0,0)';
+    }
+    joyEl.addEventListener('touchstart', joyStart, { passive: false });
+    joyEl.addEventListener('touchmove', joyMove, { passive: false });
+    joyEl.addEventListener('touchend', joyEnd, { passive: false });
+    joyEl.addEventListener('touchcancel', joyEnd, { passive: false });
+
+    fireEl.addEventListener('touchstart', e => { e.preventDefault(); fireBtn.down = true; }, { passive: false });
+    fireEl.addEventListener('touchend', e => { e.preventDefault(); fireBtn.down = false; }, { passive: false });
+    fireEl.addEventListener('touchcancel', e => { e.preventDefault(); fireBtn.down = false; }, { passive: false });
+
+    weaponEl.addEventListener('touchstart', e => {
+      e.preventDefault();
+      G.currentWeapon = G.currentWeapon === 'hand' ? 'akm' : 'hand';
+    }, { passive: false });
+
+    shopEl.addEventListener('touchstart', e => {
+      e.preventDefault();
+      if (G.running) toggleInGameShop();
+    }, { passive: false });
+  }
+  setupMobile();
+
+  const player = { x: 0, y: 0, r: 20, speed: 320, aimAngle: 0, hitFlash: 0, invuln: 0 };
+  let bullets = [], enemyBullets = [], enemies = [], particles = [], pickups = [], stars = [], craters = [];
+
+  function initBackground() {
+    stars = [];
+    for (let i = 0; i < 220; i++) {
+      stars.push({ x: rand(0, W), y: rand(0, H), r: rand(0.3, 1.6), a: rand(0.2, 1), s: rand(0.02, 0.12) });
+    }
+    craters = [];
+    for (let i = 0; i < 20; i++) {
+      craters.push({ x: rand(0, W), y: rand(0, H), r: rand(18, 85), depth: rand(0.15, 0.35) });
+    }
+  }
+  initBackground();
+  window.addEventListener('resize', initBackground);
+
+  function drawBackground(t) {
+    const g = ctx.createRadialGradient(W * 0.5, H * 0.55, 50, W * 0.5, H * 0.55, Math.max(W, H) * 0.9);
+    g.addColorStop(0, '#241038'); g.addColorStop(0.55, '#0f0620'); g.addColorStop(1, '#020008');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    for (const s of stars) {
+      s.a += Math.sin(t * s.s) * 0.02;
+      ctx.globalAlpha = clamp(s.a, 0.1, 1);
+      ctx.fillStyle = '#dfe9ff';
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for (const c of craters) {
+      const cg = ctx.createRadialGradient(c.x - c.r * 0.3, c.y - c.r * 0.3, c.r * 0.1, c.x, c.y, c.r);
+      cg.addColorStop(0, `rgba(60,40,80,${0.35 + c.depth * 0.3})`);
+      cg.addColorStop(0.7, `rgba(25,15,40,${0.4 + c.depth * 0.4})`);
+      cg.addColorStop(1, 'rgba(0,0,0,0.85)');
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(120,90,160,0.25)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(c.x, c.y, c.r, -Math.PI * 0.9, -Math.PI * 0.2); ctx.stroke();
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const ng = ctx.createRadialGradient(W * 0.8, H * 0.15, 20, W * 0.8, H * 0.15, 400);
+    ng.addColorStop(0, 'rgba(120,60,200,0.18)');
+    ng.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = ng; ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  function spawnParticles(x, y, color, count = 12, spd = 260, size = 3, life = 0.6) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = rand(spd * 0.2, spd);
+      particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+        life, maxLife: life, color, size: rand(1, size) });
+    }
+  }
+  function updateParticles(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vx *= 0.94; p.vy *= 0.94;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+  }
+  function drawParticles() {
+    for (const p of particles) {
+      ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function isShieldActive() { return Date.now() < G.shieldUntil; }
+
+  function drawIronMan(p, t) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 55);
+    glow.addColorStop(0, 'rgba(100,200,255,0.35)');
+    glow.addColorStop(1, 'rgba(100,200,255,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(0, 0, 55, 0, Math.PI * 2); ctx.fill();
+    if (G.classId === 'rich') {
+      const goldGlow = ctx.createRadialGradient(0, 0, 10, 0, 0, 70);
+      goldGlow.addColorStop(0, 'rgba(255,215,0,0.15)');
+      goldGlow.addColorStop(1, 'rgba(255,215,0,0)');
+      ctx.fillStyle = goldGlow;
+      ctx.beginPath(); ctx.arc(0, 0, 70, 0, Math.PI * 2); ctx.fill();
+    }
+    if (isShieldActive()) {
+      const shieldPulse = 1 + Math.sin(t * 12) * 0.06;
+      const shieldR = 42 * shieldPulse;
+      const sg = ctx.createRadialGradient(0, 0, shieldR * 0.5, 0, 0, shieldR);
+      sg.addColorStop(0, 'rgba(80,180,255,0.05)');
+      sg.addColorStop(0.6, 'rgba(100,210,255,0.25)');
+      sg.addColorStop(0.9, 'rgba(180,230,255,0.65)');
+      sg.addColorStop(1, 'rgba(80,150,255,0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(0, 0, shieldR, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(200,240,255,0.95)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, shieldR, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (p.hitFlash > 0) { ctx.shadowColor = '#ff3333'; ctx.shadowBlur = 25; }
+    const bodyGrad = ctx.createLinearGradient(-14, -20, 14, 20);
+    bodyGrad.addColorStop(0, '#c8261a');
+    bodyGrad.addColorStop(0.5, '#e83a24');
+    bodyGrad.addColorStop(1, '#8a1a10');
+    ctx.fillStyle = bodyGrad;
+    ctx.strokeStyle = '#ffd76e';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-13, -16); ctx.lineTo(13, -16);
+    ctx.lineTo(16, 14); ctx.lineTo(-16, 14);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    const chest = ctx.createRadialGradient(0, -2, 1, 0, -2, 9);
+    chest.addColorStop(0, '#ffffff');
+    chest.addColorStop(0.4, '#8ff0ff');
+    chest.addColorStop(1, '#1b6ea8');
+    ctx.fillStyle = chest;
+    ctx.beginPath(); ctx.arc(0, -2, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#bfe9ff'; ctx.lineWidth = 1; ctx.stroke();
+    const headGrad = ctx.createLinearGradient(-9, -30, 9, -16);
+    headGrad.addColorStop(0, '#e83a24');
+    headGrad.addColorStop(1, '#a01e12');
+    ctx.fillStyle = headGrad;
+    ctx.beginPath(); ctx.ellipse(0, -26, 9, 10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffd76e'; ctx.stroke();
+    ctx.fillStyle = '#ffe98a';
+    ctx.shadowColor = '#ffe98a'; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.ellipse(-3.5, -28, 2, 1.2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(3.5, -28, 2, 1.2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#c8261a';
+    ctx.beginPath(); ctx.arc(-14, -12, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(14, -12, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.rotate(p.aimAngle);
+    const armGrad = ctx.createLinearGradient(10, -3, 30, 3);
+    armGrad.addColorStop(0, '#e83a24');
+    armGrad.addColorStop(1, '#8a1a10');
+    ctx.fillStyle = armGrad;
+    ctx.fillRect(14, -4, 18, 8);
+    ctx.strokeStyle = '#ffd76e'; ctx.lineWidth = 1;
+    ctx.strokeRect(14, -4, 18, 8);
+    const rep = ctx.createRadialGradient(32, 0, 0, 32, 0, 6);
+    rep.addColorStop(0, '#ffffff');
+    rep.addColorStop(0.5, '#66ddff');
+    rep.addColorStop(1, 'rgba(30,120,200,0)');
+    ctx.fillStyle = rep;
+    ctx.beginPath(); ctx.arc(32, 0, 6, 0, Math.PI * 2); ctx.fill();
+    if (G.currentWeapon === 'akm') {
+      ctx.fillStyle = '#1a1a1a'; ctx.fillRect(16, -1, 26, 3);
+      ctx.fillStyle = '#5a3a1a'; ctx.fillRect(16, 1, 12, 6);
+      ctx.fillStyle = '#2a2a2a'; ctx.fillRect(24, 3, 6, 5);
+    }
+    ctx.restore();
+    ctx.fillStyle = '#a01e12';
+    ctx.fillRect(-10, 14, 8, 12);
+    ctx.fillRect(2, 14, 8, 12);
+    ctx.fillStyle = '#ffd76e';
+    ctx.fillRect(-10, 24, 8, 2);
+    ctx.fillRect(2, 24, 8, 2);
+    ctx.restore();
+  }
+
+  function spawnEnemy(type) {
+    const angle = Math.random() * Math.PI * 2;
+    const radius = Math.max(W, H) * 0.55 + 40;
+    const x = player.x + Math.cos(angle) * radius;
+    const y = player.y + Math.sin(angle) * radius;
+    const imp = G.difficulty === 'impossible';
+    let hp, speed, dmg, reward, money;
+    if (type === 'loki') { hp = imp ? 1 : 40; speed = 130; dmg = 5; reward = 10; money = 100; }
+    else { hp = imp ? 1 : 110; speed = 85; dmg = 7; reward = 15; money = 100; }
+    enemies.push({ type, x, y, r: type === 'hulk' ? 28 : 18,
+      hp, maxHp: hp, speed, damage: dmg, reward, money,
+      color: type === 'loki' ? '#2fbf5a' : '#3fbf3f', attackCd: 0 });
+  }
+
+  function spawnThanos() {
+    const angle = Math.random() * Math.PI * 2;
+    const radius = Math.max(W, H) * 0.55 + 40;
+    const hp = G.difficulty === 'impossible' ? 80 : 420;
+    enemies.push({ type: 'thanos', x: player.x + Math.cos(angle) * radius,
+      y: player.y + Math.sin(angle) * radius, r: 46, hp, maxHp: hp, speed: 55,
+      damage: 10, reward: 100, money: 500, color: '#8a3dbf', attackCd: 0, shootCd: 1.2 });
+    G.thanosAlive = true;
+  }
+
+  function spawnUltron() {
+    const angle = Math.random() * Math.PI * 2;
+    const radius = Math.max(W, H) * 0.55 + 40;
+    const hp = G.difficulty === 'impossible' ? 120 : 650;
+    enemies.push({ type: 'ultron', x: player.x + Math.cos(angle) * radius,
+      y: player.y + Math.sin(angle) * radius, r: 42, hp, maxHp: hp, speed: 140,
+      damage: 100, reward: 200, money: 1000, color: '#cc2222', attackCd: 0, shootCd: 0.8, teleportCd: 2 });
+    G.ultronAlive = true;
+  }
+
+  function checkBossSpawns() {
+    if (!G.running) return;
+    if (!G.thanosAlive && G.score >= G.nextThanosScore) spawnThanos();
+    if (!G.ultronAlive && G.score >= G.nextUltronScore) spawnUltron();
+  }
+
+  function drawLoki(e, t) {
+    ctx.save(); ctx.translate(e.x, e.y);
+    const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 40);
+    glow.addColorStop(0, 'rgba(80,255,140,0.25)'); glow.addColorStop(1, 'rgba(80,255,140,0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1a7a3a';
+    ctx.beginPath(); ctx.moveTo(-14, 4); ctx.lineTo(14, 4); ctx.lineTo(18, 26); ctx.lineTo(-18, 26); ctx.closePath(); ctx.fill();
+    const g = ctx.createLinearGradient(0, -14, 0, 18);
+    g.addColorStop(0, '#3fdf74'); g.addColorStop(1, '#1a8a3e');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(0, 4, 11, 16, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffd76e'; ctx.lineWidth = 1.2; ctx.stroke();
+    const hg = ctx.createRadialGradient(-3, -16, 1, 0, -14, 10);
+    hg.addColorStop(0, '#ffe0b8'); hg.addColorStop(1, '#c89468');
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0, -14, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffd76e';
+    ctx.beginPath(); ctx.moveTo(-8, -20); ctx.lineTo(-16, -28); ctx.lineTo(-6, -22); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(8, -20); ctx.lineTo(16, -28); ctx.lineTo(6, -22); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#66ffaa'; ctx.shadowColor = '#66ffaa'; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.arc(-3, -14, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(3, -14, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    drawEnemyHp(e, 30);
+    ctx.restore();
+  }
+
+  function drawHulk(e, t) {
+    ctx.save(); ctx.translate(e.x, e.y);
+    const pulse = 1 + Math.sin(t * 6) * 0.03; ctx.scale(pulse, pulse);
+    const glow = ctx.createRadialGradient(0, 0, 10, 0, 0, 55);
+    glow.addColorStop(0, 'rgba(80,255,80,0.2)'); glow.addColorStop(1, 'rgba(80,255,80,0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, 55, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createRadialGradient(-8, -10, 5, 0, 0, 34);
+    g.addColorStop(0, '#88e05a'); g.addColorStop(0.6, '#3fa62a'); g.addColorStop(1, '#1a5a10');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(0, 0, 26, 30, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0a3a08'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#4a2a8a';
+    ctx.beginPath(); ctx.moveTo(-22, 12); ctx.lineTo(22, 12); ctx.lineTo(18, 28); ctx.lineTo(-18, 28); ctx.closePath(); ctx.fill();
+    const hg = ctx.createRadialGradient(-3, -26, 1, 0, -24, 12);
+    hg.addColorStop(0, '#88e05a'); hg.addColorStop(1, '#3fa62a');
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0, -24, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#88ff44'; ctx.shadowColor = '#88ff44'; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.arc(-4, -26, 1.8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(4, -26, 1.8, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#3fa62a'; ctx.strokeStyle = '#0a3a08';
+    ctx.beginPath(); ctx.arc(-24, 6, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(24, 6, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    drawEnemyHp(e, 34);
+    ctx.restore();
+  }
+
+  function drawThanos(e, t) {
+    ctx.save(); ctx.translate(e.x, e.y);
+    const glow = ctx.createRadialGradient(0, 0, 10, 0, 0, 90);
+    glow.addColorStop(0, 'rgba(180,80,255,0.35)'); glow.addColorStop(1, 'rgba(180,80,255,0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, 90, 0, Math.PI * 2); ctx.fill();
+    const cg = ctx.createLinearGradient(0, -10, 0, 40);
+    cg.addColorStop(0, '#3a1a5a'); cg.addColorStop(1, '#1a0828');
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.moveTo(-38, 8); ctx.lineTo(38, 8); ctx.lineTo(48, 52); ctx.lineTo(-48, 52); ctx.closePath(); ctx.fill();
+    const g = ctx.createRadialGradient(-12, -18, 10, 0, 0, 46);
+    g.addColorStop(0, '#c47ae0'); g.addColorStop(0.6, '#7a3fa8'); g.addColorStop(1, '#3a1a5a');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(0, 0, 34, 40, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffd76e'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#b8860b';
+    ctx.beginPath(); ctx.arc(-32, -14, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(32, -14, 12, 0, Math.PI * 2); ctx.fill();
+    const hg = ctx.createRadialGradient(-6, -38, 4, 0, -34, 22);
+    hg.addColorStop(0, '#e0a0e8'); hg.addColorStop(0.6, '#9a4fc0'); hg.addColorStop(1, '#4a1a6a');
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.ellipse(0, -34, 20, 24, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffd76e'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#ff4488'; ctx.shadowColor = '#ff4488'; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.ellipse(-7, -38, 3.5, 2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(7, -38, 3.5, 2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#44ff88'; ctx.shadowColor = '#44ff88'; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(38, 8, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    drawEnemyHp(e, 62, '#cc44ff');
+    ctx.restore();
+  }
+
+  function drawUltron(e, t) {
+    ctx.save(); ctx.translate(e.x, e.y);
+    const glow = ctx.createRadialGradient(0, 0, 10, 0, 0, 80);
+    glow.addColorStop(0, 'rgba(255,40,40,0.4)'); glow.addColorStop(1, 'rgba(255,40,40,0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, 80, 0, Math.PI * 2); ctx.fill();
+    const bodyGrad = ctx.createRadialGradient(-10, -10, 5, 0, 0, 44);
+    bodyGrad.addColorStop(0, '#ff4444'); bodyGrad.addColorStop(0.5, '#aa1111'); bodyGrad.addColorStop(1, '#3a0505');
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath(); ctx.ellipse(0, 0, 32, 38, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ff8888'; ctx.lineWidth = 2; ctx.stroke();
+    const hg = ctx.createRadialGradient(-4, -42, 3, 0, -38, 22);
+    hg.addColorStop(0, '#ff5555'); hg.addColorStop(1, '#7a0000');
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.ellipse(0, -38, 18, 22, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#aaffaa'; ctx.shadowColor = '#aaffaa'; ctx.shadowBlur = 15;
+    ctx.beginPath(); ctx.ellipse(-6, -42, 3.5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(6, -42, 3.5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    drawEnemyHp(e, 62, '#ff4444');
+    ctx.restore();
+  }
+
+  function drawEnemyHp(e, offsetY, color = '#ff5577') {
+    const w = e.r * 2.2;
+    const x = -w / 2;
+    const y = -e.r - offsetY;
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.fillRect(x - 1, y - 1, w + 2, 6);
+    const pct = e.hp / e.maxHp;
+    ctx.fillStyle = pct > 0.5 ? color : (pct > 0.25 ? '#ffaa00' : '#ff2222');
+    ctx.fillRect(x, y, w * pct, 4);
+  }
+
+  function spawnMedkit() {
+    const angle = Math.random() * Math.PI * 2;
+    const r = rand(100, 350);
+    pickups.push({ type: 'medkit',
+      x: clamp(player.x + Math.cos(angle) * r, 40, W - 40),
+      y: clamp(player.y + Math.sin(angle) * r, 40, H - 40),
+      r: 16, bob: 0, life: 15 });
+  }
+  function drawPickups(t) {
+    for (const p of pickups) {
+      p.bob += 0.08;
+      const yOff = Math.sin(p.bob) * 4;
+      ctx.save(); ctx.translate(p.x, p.y + yOff);
+      const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 30);
+      glow.addColorStop(0, 'rgba(80,255,120,0.5)'); glow.addColorStop(1, 'rgba(80,255,120,0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillRect(-12, -10, 24, 20);
+      ctx.strokeStyle = '#cc2222'; ctx.lineWidth = 2; ctx.strokeRect(-12, -10, 24, 20);
+      ctx.fillStyle = '#e02020';
+      ctx.fillRect(-2, -7, 4, 14); ctx.fillRect(-7, -2, 14, 4);
+      ctx.restore();
+    }
+  }
+
+  function spawnAlly() {
+    const angle = Math.random() * Math.PI * 2;
+    G.allies.push({ x: player.x + Math.cos(angle) * 60, y: player.y + Math.sin(angle) * 60,
+      r: 12, aimAngle: 0, shootCd: rand(0.3, 1),
+      orbit: angle, orbitDist: rand(60, 110), hp: 60 });
+  }
+  function drawAlly(a, t) {
+    ctx.save(); ctx.translate(a.x, a.y);
+    const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 26);
+    glow.addColorStop(0, 'rgba(255,215,100,0.35)'); glow.addColorStop(1, 'rgba(255,215,100,0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createRadialGradient(-3, -3, 2, 0, 0, 14);
+    g.addColorStop(0, '#ffe066'); g.addColorStop(1, '#a07a10');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffe8a0'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#66ddff'; ctx.shadowColor = '#66ddff'; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.save(); ctx.rotate(a.aimAngle);
+    ctx.fillStyle = '#a07a10'; ctx.fillRect(8, -2, 10, 4);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function getDamageMult() {
+    let mult = 1;
+    if (G.classId === 'juggernaut') mult *= G.juggernautBonus;
+    if (Date.now() < G.survivorBuffUntil) mult *= G.survivorBuffMult;
+    return mult;
+  }
+
+  function getCurrentFireRate(weapon) {
+    let rate = weapon.fireRate;
+    if (weapon === G.weapons.akm) {
+      const lvl = G.akmFireRateLevel || 0;
+      rate = rate * Math.pow(0.8, lvl);
+      rate = Math.max(15, rate);
+    }
+    return rate;
+  }
+
+  function getCurrentDamage(weaponKey) {
+    const acc = getAcc();
+    const permHand = acc?.shopPermanent?.perm_dmg_hand || 0;
+    const permAkm = acc?.shopPermanent?.perm_dmg_akm || 0;
+    const inGameHand = (G.handDmgLevel || 0) * 5;
+    const inGameAkm = (G.akmDmgLevel || 0) * 3;
+    const base = G.weapons[weaponKey].dmg;
+    const permBonus = weaponKey === 'hand' ? permHand * 2 : permAkm * 2;
+    const inGameBonus = weaponKey === 'hand' ? inGameHand : inGameAkm;
+    return (base + permBonus + inGameBonus) * getDamageMult();
+  }
+
+  function tryShoot(now) {
+    const w = G.weapons[G.currentWeapon];
+    const fireRate = getCurrentFireRate(w);
+    if (now - G.lastShot < fireRate) return;
+    if (w.ammo !== Infinity && w.ammo <= 0) return;
+    G.lastShot = now;
+    if (w.ammo !== Infinity) w.ammo--;
+    if (G.currentWeapon === 'akm') G.usedAkm = true;
+    else G.usedRepulsor = true;
+    const dmg = getCurrentDamage(G.currentWeapon);
+    const angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+    const sx = player.x + Math.cos(angle) * 28;
+    const sy = player.y + Math.sin(angle) * 28;
+    const spread = G.currentWeapon === 'akm' ? rand(-0.06, 0.06) : 0;
+    bullets.push({ x: sx, y: sy,
+      vx: Math.cos(angle + spread) * w.speed,
+      vy: Math.sin(angle + spread) * w.speed,
+      r: w.size, dmg, color: w.color, life: 1.5 });
+    spawnParticles(sx, sy, w.color, 4, 120, 2, 0.2);
+    player.x -= Math.cos(angle) * 2;
+    player.y -= Math.sin(angle) * 2;
+  }
+
+  function drawBullets() {
+    for (const b of bullets) {
+      ctx.save(); ctx.translate(b.x, b.y);
+      const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, b.r * 4);
+      glow.addColorStop(0, '#fff'); glow.addColorStop(0.3, b.color); glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, b.r * 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, b.r * 0.7, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    for (const b of enemyBullets) {
+      ctx.save(); ctx.translate(b.x, b.y);
+      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, b.r * 3);
+      glow.addColorStop(0, '#fff2aa'); glow.addColorStop(0.4, '#ff6622'); glow.addColorStop(1, 'rgba(100,0,0,0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, b.r * 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3a1000'; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ff8833';
+      ctx.beginPath(); ctx.arc(-b.r * 0.3, -b.r * 0.3, b.r * 0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function updatePlayer(dt) {
+    let dx = 0, dy = 0;
+    if (keys['w'] || keys['arrowup']) dy -= 1;
+    if (keys['s'] || keys['arrowdown']) dy += 1;
+    if (keys['a'] || keys['arrowleft']) dx -= 1;
+    if (keys['d'] || keys['arrowright']) dx += 1;
+    dx += joy.x; dy += joy.y;
+    const len = Math.hypot(dx, dy);
+    const acc = getAcc();
+    const permSpeed = acc?.shopPermanent?.perm_speed || 0;
+    const inGameSpeed = G.speedLevel || 0;
+    const speed = player.speed * (1 + permSpeed * 0.05 + inGameSpeed * 0.07);
+    if (len > 0.1) {
+      dx /= len; dy /= len;
+      player.x += dx * speed * dt;
+      player.y += dy * speed * dt;
+    }
+    player.x = clamp(player.x, player.r, W - player.r);
+    player.y = clamp(player.y, player.r, H - player.r);
+    if (isMobile() && !mouse.down) {
+      let best = null, bestD = Infinity;
+      for (const e of enemies) {
+        const d = dist(player, e);
+        if (d < bestD) { bestD = d; best = e; }
+      }
+      if (best) {
+        player.aimAngle = Math.atan2(best.y - player.y, best.x - player.x);
+        mouse.x = best.x; mouse.y = best.y;
+      } else {
+        player.aimAngle = -Math.PI / 2;
+      }
+    } else {
+      player.aimAngle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+    }
+    if (player.invuln > 0) player.invuln -= dt;
+    if (player.hitFlash > 0) player.hitFlash -= dt;
+  }
+
+  function updateBullets(dt) {
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      const b = bullets[i];
+      b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+      if (b.life <= 0 || b.x < -50 || b.x > W + 50 || b.y < -50 || b.y > H + 50) {
+        bullets.splice(i, 1); continue;
+      }
+      for (let j = enemies.length - 1; j >= 0; j--) {
+        const e = enemies[j];
+        if (dist(b, e) < e.r + b.r) {
+          e.hp -= b.dmg;
+          spawnParticles(b.x, b.y, '#ffaa44', 5, 180, 2.5, 0.35);
+          bullets.splice(i, 1);
+          if (e.hp <= 0) killEnemy(j);
+          break;
+        }
+      }
+    }
+    for (let i = enemyBullets.length - 1; i >= 0; i--) {
+      const b = enemyBullets[i];
+      b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+      if (b.life <= 0 || b.x < -50 || b.x > W + 50 || b.y < -50 || b.y > H + 50) {
+        enemyBullets.splice(i, 1); continue;
+      }
+      if (dist(b, player) < player.r + b.r) {
+        damagePlayer(b.dmg);
+        spawnParticles(b.x, b.y, '#ff6622', 15, 260, 3, 0.5);
+        enemyBullets.splice(i, 1);
+      }
+    }
+  }
+
+  function killEnemy(idx) {
+    const e = enemies[idx];
+    const isThanos = e.type === 'thanos';
+    const isUltron = e.type === 'ultron';
+    G.score += e.reward;
+    G.money += e.money;
+    G.kills++;
+    if (isThanos) {
+      G.thanosKills++; G.thanosAlive = false;
+      G.nextThanosScore += (G.mode === 'classic' ? 400 : 1000);
+      addQuestProgress('thanosKills', 1);
+    }
+    if (isUltron) {
+      G.ultronKills++; G.ultronAlive = false;
+      G.nextUltronScore += (G.mode === 'classic' ? 1000 : 10000);
+      addQuestProgress('ultronKills', 1);
+      if (G.classId === 'survivor') {
+        G.survivorBuffMult = 3;
+        G.survivorBuffUntil = Date.now() + 5 * 60 * 1000;
+      }
+    }
+    if (G.classId === 'juggernaut') G.juggernautBonus *= 1.1;
+    G.killsSinceDrop++;
+    addQuestProgress('kills', 1);
+    const acc = getAcc();
+    if (acc) {
+      acc.stats.totalKills = (acc.stats.totalKills || 0) + 1;
+      if (isThanos) acc.stats.totalThanosKills = (acc.stats.totalThanosKills || 0) + 1;
+      if (isUltron) acc.stats.totalUltronKills = (acc.stats.totalUltronKills || 0) + 1;
+      persist();
+    }
+    spawnParticles(e.x, e.y,
+      isUltron ? '#ff4444' : isThanos ? '#cc44ff' : (e.type === 'loki' ? '#3fdf74' : '#88e05a'),
+      isThanos || isUltron ? 45 : 30, 400, 4, 0.9);
+    const goalAllies = Math.min(G.allyLimit, Math.floor(G.score / 100) + (G.classId === 'engineer' ? 5 : 0));
+    while (G.allies.length < goalAllies) spawnAlly();
+    if (G.killsSinceDrop >= 5 || (G.hp < 40 && Math.random() < 0.4)) {
+      spawnMedkit(); G.killsSinceDrop = 0;
+    }
+    enemies.splice(idx, 1);
+    checkBossSpawns();
+    if (acc) {
+      const s = acc.stats;
+      if (s.totalKills >= 100) checkAchievement('kill_100');
+      if (s.totalKills >= 500) checkAchievement('kill_500');
+      if (s.totalKills >= 2000) checkAchievement('kill_2000');
+      if (s.totalThanosKills >= 10) checkAchievement('thanos_10');
+      if (s.totalThanosKills >= 50) checkAchievement('thanos_50');
+      if (s.totalUltronKills >= 5) checkAchievement('ultron_5');
+      if (s.totalUltronKills >= 20) checkAchievement('ultron_20');
+    }
+    checkVictory();
+  }
+
+  function damagePlayer(dmg) {
+    if (isShieldActive()) return;
+    if (player.invuln > 0) return;
+    G.hp -= dmg;
+    G.damageTakenThisRun++;
+    player.hitFlash = 0.3;
+    player.invuln = 0.5;
+    spawnParticles(player.x, player.y, '#ff3344', 12, 220, 3, 0.5);
+    if (G.hp <= 0) { G.hp = 0; endGame(false); }
+  }
+
+  function updateEnemies(dt) {
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      const d = dist(e, player);
+      const ang = Math.atan2(player.y - e.y, player.x - e.x);
+      if (e.type === 'thanos') {
+        if (d > 320) { e.x += Math.cos(ang) * e.speed * dt; e.y += Math.sin(ang) * e.speed * dt; }
+        else if (d < 220) { e.x -= Math.cos(ang) * e.speed * 0.6 * dt; e.y -= Math.sin(ang) * e.speed * 0.6 * dt; }
+        e.shootCd -= dt;
+        if (e.shootCd <= 0) {
+          e.shootCd = rand(0.9, 1.6);
+          for (let k = -1; k <= 1; k++) {
+            const a = ang + k * 0.22;
+            enemyBullets.push({ x: e.x + Math.cos(a) * (e.r + 8), y: e.y + Math.sin(a) * (e.r + 8),
+              vx: Math.cos(a) * 320, vy: Math.sin(a) * 320, r: 10, dmg: e.damage, life: 4 });
+          }
+        }
+        if (d < e.r + player.r) damagePlayer(e.damage);
+      } else if (e.type === 'ultron') {
+        e.teleportCd -= dt;
+        if (e.teleportCd <= 0) {
+          e.teleportCd = rand(2, 4);
+          const na = Math.random() * Math.PI * 2;
+          const nr = rand(180, 320);
+          spawnParticles(e.x, e.y, '#ff4444', 20, 300, 3, 0.6);
+          e.x = clamp(player.x + Math.cos(na) * nr, 40, W - 40);
+          e.y = clamp(player.y + Math.sin(na) * nr, 40, H - 40);
+          spawnParticles(e.x, e.y, '#ff4444', 20, 300, 3, 0.6);
+        }
+        if (d > 260) { e.x += Math.cos(ang) * e.speed * dt; e.y += Math.sin(ang) * e.speed * dt; }
+        e.shootCd -= dt;
+        if (e.shootCd <= 0) {
+          e.shootCd = rand(0.7, 1.1);
+          for (let k = 0; k < 6; k++) {
+            const a = ang + (k - 2.5) * 0.18;
+            enemyBullets.push({ x: e.x, y: e.y,
+              vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, r: 8, dmg: 15, life: 3 });
+          }
+        }
+        if (d < e.r + player.r) damagePlayer(e.damage);
+      } else {
+        e.x += Math.cos(ang) * e.speed * dt;
+        e.y += Math.sin(ang) * e.speed * dt;
+        if (d < e.r + player.r) damagePlayer(e.damage);
+      }
+    }
+  }
+
+  function updateAllies(dt) {
+    const allyBonusDmg = (G.allyDmgLevel || 0) * 3;
+    const fireRateMult = (G.classId === 'engineer')
+      ? Math.pow(0.85, G.allyFireRateLevel || 0)
+      : 1;
+    for (const a of G.allies) {
+      a.orbit += dt * 0.6;
+      const tx = player.x + Math.cos(a.orbit) * a.orbitDist;
+      const ty = player.y + Math.sin(a.orbit) * a.orbitDist;
+      a.x += (tx - a.x) * dt * 4;
+      a.y += (ty - a.y) * dt * 4;
+      let target = null, best = Infinity;
+      for (const e of enemies) {
+        const d = dist(a, e);
+        if (d < best) { best = d; target = e; }
+      }
+      if (target) {
+        a.aimAngle = Math.atan2(target.y - a.y, target.x - a.x);
+        a.shootCd -= dt;
+        if (a.shootCd <= 0 && best < 480) {
+          a.shootCd = rand(0.6, 1.1) * fireRateMult;
+          const ang = a.aimAngle;
+          bullets.push({ x: a.x + Math.cos(ang) * 14, y: a.y + Math.sin(ang) * 14,
+            vx: Math.cos(ang) * 700, vy: Math.sin(ang) * 700,
+            r: 3, dmg: (6 + allyBonusDmg) * getDamageMult(), color: '#ffdd44', life: 1.2 });
+        }
+      }
+    }
+  }
+
+  function updatePickups(dt) {
+    for (let i = pickups.length - 1; i >= 0; i--) {
+      const p = pickups[i];
+      p.life -= dt;
+      if (dist(p, player) < player.r + p.r) {
+        G.hp = Math.min(G.maxHp, G.hp + 30);
+        spawnParticles(p.x, p.y, '#66ff88', 20, 220, 3, 0.5);
+        pickups.splice(i, 1);
+        continue;
+      }
+      if (p.life <= 0) pickups.splice(i, 1);
+    }
+  }
+
+  function spawnWave(dt) {
+    if (!G.running) return;
+    const maxEnemies = 6 + G.wave * 2;
+    if (enemies.filter(e => e.type === 'loki' || e.type === 'hulk').length < maxEnemies) {
+      if (Math.random() < dt * (0.6 + G.wave * 0.15)) {
+        spawnEnemy(Math.random() < 0.35 ? 'hulk' : 'loki');
+      }
+    }
+    G.wave = 1 + Math.floor(G.score / 200);
+    checkBossSpawns();
+  }
+
+  function checkVictory() {
+    if (G.mode === 'endless') return;
+    if (G.score >= G.target) endGame(true);
+  }
+
+  const hpFill = document.getElementById('hp-fill');
+  const shieldBar = document.getElementById('shield-bar');
+  const hpText = document.getElementById('hp-text');
+  const scoreEl = document.getElementById('score');
+  const moneyEl = document.getElementById('money');
+  const alliesEl = document.getElementById('allies');
+  const waveEl = document.getElementById('wave');
+  const goalEl = document.getElementById('goal');
+  const weaponInd = document.getElementById('weapon-ind');
+  const buffsEl = document.getElementById('buffs');
+
+  function updateUI() {
+    const pct = clamp(G.hp / G.maxHp, 0, 1) * 100;
+    hpFill.style.width = pct + '%';
+    hpText.textContent = `HP: ${Math.ceil(G.hp)} / ${G.maxHp}`;
+    scoreEl.textContent = G.mode === 'endless' ? `${fmt(G.score)}` : `${fmt(G.score)} / ${fmt(G.target)}`;
+    moneyEl.textContent = `$${fmt(G.money)} · 💎${getAcc()?.diamonds || 0}`;
+    alliesEl.textContent = `Дроны: ${G.allies.length} / ${G.allyLimit}${G.allyDmgLevel ? ' (dmg+' + (G.allyDmgLevel * 3) + ')' : ''}`;
+    waveEl.textContent = `Волна: ${G.wave}`;
+    goalEl.textContent = G.mode === 'endless' ? 'Бесконечный режим' : `Цель: ${fmt(G.target)}`;
+    const handDmg = Math.round(getCurrentDamage('hand'));
+    const akmDmg = Math.round(getCurrentDamage('akm'));
+    if (G.currentWeapon === 'hand') weaponInd.textContent = `⚡ Repulsor (dmg ${handDmg})`;
+    else weaponInd.textContent = `🔫 AKM (dmg ${akmDmg}, ammo ${G.weapons.akm.ammo})`;
+    const now = Date.now();
+    if (now < G.shieldUntil) {
+      const left = G.shieldUntil - now;
+      shieldBar.style.width = Math.min(100, (left / G.shieldTotalMs) * 100) + '%';
+    } else shieldBar.style.width = '0%';
+    let buffs = [];
+    if (now < G.shieldUntil) buffs.push('🛡 ' + ((G.shieldUntil - now) / 1000).toFixed(1) + 'с');
+    if ((G.speedLevel || 0) > 0) buffs.push('⚡ x' + G.speedLevel);
+    if ((G.allyDmgLevel || 0) > 0) buffs.push('🤖 +' + (G.allyDmgLevel * 3));
+    if ((G.allyFireRateLevel || 0) > 0 && G.classId === 'engineer')
+      buffs.push('💨🤖-' + (G.allyFireRateLevel * 15) + '%');
+    if ((G.handDmgLevel || 0) > 0) buffs.push('⚡+' + (G.handDmgLevel * 5));
+    if ((G.akmDmgLevel || 0) > 0) buffs.push('🔫+' + (G.akmDmgLevel * 3));
+    if ((G.akmFireRateLevel || 0) > 0) buffs.push('💨-' + (G.akmFireRateLevel * 20) + '%');
+    if (G.classId === 'juggernaut' && G.juggernautBonus > 1) buffs.push('💪 x' + G.juggernautBonus.toFixed(1));
+    if (now < G.survivorBuffUntil) buffs.push('🔥 x3');
+    if (G.classId === 'rich') buffs.push('💰 x3');
+    buffsEl.textContent = buffs.join(' · ');
+  }
+
+  const inGameShopItems = document.getElementById('inGameShopItems');
+  const shopMoneyEl = document.getElementById('shopMoney');
+
+  function getInGameShopTab() {
+    return document.querySelector('#inGameShopTabs .tab.active')?.dataset.igshopTab || 'cons';
+  }
+
+  function renderInGameShop() {
+    shopMoneyEl.textContent = fmt(G.money);
+    inGameShopItems.innerHTML = '';
+    const tab = getInGameShopTab();
+    if (tab === 'cons') {
+      for (const item of IN_GAME_CONS) {
+        const can = G.money >= item.price && item.canBuy();
+        const div = document.createElement('div');
+        div.className = 'row';
+        div.innerHTML = `<div><b>${item.name}</b><div style="font-size:11px;color:#aaa;">${item.desc}</div></div>
+          <button style="padding:6px 14px;font-size:12px;background:${can?'linear-gradient(180deg,#44cc66,#228844)':'#333'};border:1px solid ${can?'#66ff88':'#555'};color:${can?'#fff':'#777'};border-radius:5px;cursor:${can?'pointer':'not-allowed'};"
+            data-id="${item.id}" ${can ? '' : 'disabled'}>$${item.price}</button>`;
+        inGameShopItems.appendChild(div);
+      }
+    } else {
+      for (const item of IN_GAME_UPG) {
+        if (item.condition && !item.condition()) continue;
+        const lvl = item.getLevel();
+        const isMax = lvl >= item.max;
+        const price = item.basePrice + item.perLevel * lvl;
+        const can = !isMax && G.money >= price;
+        const div = document.createElement('div');
+        div.className = 'row';
+        div.innerHTML = `<div><b>${item.name}</b><div style="font-size:11px;color:#aaa;">${item.desc}</div>
+            <div class="level-badge">Уровень: ${lvl} / ${item.max}</div></div>
+          <button style="padding:6px 14px;font-size:12px;background:${can?'linear-gradient(180deg,#44cc66,#228844)':'#333'};border:1px solid ${can?'#66ff88':'#555'};color:${can?'#fff':'#777'};border-radius:5px;cursor:${can?'pointer':'not-allowed'};"
+            data-upg="${item.id}" ${can ? '' : 'disabled'}>${isMax ? 'MAX' : '$' + price}</button>`;
+        inGameShopItems.appendChild(div);
+      }
+    }
+    inGameShopItems.querySelectorAll('button[data-id]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = IN_GAME_CONS.find(i => i.id === btn.dataset.id);
+        if (!item) return;
+        if (G.money >= item.price && item.canBuy()) {
+          G.money -= item.price;
+          item.buy();
+          updateUI();
+          renderInGameShop();
+        }
+      });
+    });
+    inGameShopItems.querySelectorAll('button[data-upg]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = IN_GAME_UPG.find(i => i.id === btn.dataset.upg);
+        if (!item) return;
+        const lvl = item.getLevel();
+        if (lvl >= item.max) return;
+        const price = item.basePrice + item.perLevel * lvl;
+        if (G.money < price) return;
+        G.money -= price;
+        item.apply();
+        updateUI();
+        renderInGameShop();
+      });
+    });
+  }
+
+  document.querySelectorAll('#inGameShopTabs .tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('#inGameShopTabs .tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      renderInGameShop();
+    });
+  });
+
+  function toggleInGameShop() {
+    if (G.paused) { G.paused = false; hideAllOverlays(); }
+    else {
+      if (!G.running) return;
+      G.paused = true;
+      renderInGameShop();
+      showOverlay('inGameShop');
+    }
+  }
+  document.getElementById('closeInShopBtn').addEventListener('click', () => {
+    G.paused = false;
+    hideAllOverlays();
+  });
+
+  function startGame(mode, difficulty) {
+    const acc = getAcc();
+    if (!acc) return;
+    G.mode = mode;
+    G.difficulty = difficulty || 'normal';
+    G.target = G.difficulty === 'easy' ? 500 :
+               G.difficulty === 'normal' ? 1000 :
+               G.difficulty === 'hard' ? 10000 :
+               G.difficulty === 'extreme' ? 100000 : 500000;
+    G.hp = 100; G.maxHp = 100;
+    const permHp = acc.shopPermanent.perm_hp || 0;
+    G.maxHp += permHp * 10;
+    G.hp = G.maxHp;
+    G.score = 0;
+    // Стартовые деньги: магазин + бонус обмена + класс Богач
+    let startMoney = (acc.shopPermanent.cons_start_money || 0) * 1000 + (acc.startMoneyBonus || 0);
+    if (acc.selectedClass === 'rich') startMoney += 5000;
+    G.money = startMoney;
+    acc.startMoneyBonus = 0;
+    persist();
+    G.diamondsEarned = 0;
+    G.kills = 0; G.thanosKills = 0; G.ultronKills = 0;
+    G.wave = 1;
+    G.nextThanosScore = G.mode === 'endless' ? 1000 : 400;
+    G.nextUltronScore = G.mode === 'endless' ? 10000 : 1000;
+    G.thanosAlive = false; G.ultronAlive = false;
+    G.damageTakenThisRun = 0;
+    G.usedRepulsor = false; G.usedAkm = false;
+    G.currentWeapon = 'hand';
+    G.weapons.hand.dmg = 12;
+    G.weapons.akm.dmg = 7;
+    G.weapons.akm.ammo = 300;
+    G.killsSinceDrop = 0;
+    G.classId = acc.selectedClass || 'none';
+    G.juggernautBonus = 1;
+    G.survivorBuffMult = 1;
+    G.survivorBuffUntil = 0;
+    G.gameStartTime = Date.now();
+    G.allies = [];
+    G.allyLimit = 3 + (acc.shopPermanent.perm_allies || 0);
+    G.speedLevel = 0; G.allyDmgLevel = 0; G.allyFireRateLevel = 0;
+    G.handDmgLevel = 0; G.akmDmgLevel = 0; G.akmFireRateLevel = 0;
+    G.shieldUntil = 0;
+    if (G.classId === 'engineer') {
+      G.allyLimit = 50;
+      for (let i = 0; i < 5; i++) spawnAlly();
+    }
+    bullets = []; enemyBullets = []; enemies = []; particles = []; pickups = [];
+    player.x = W / 2; player.y = H / 2;
+    player.invuln = 2; player.hitFlash = 0;
+    G.running = true; G.paused = false; G.gameOver = false;
+    acc.stats.totalGamesPlayed = (acc.stats.totalGamesPlayed || 0) + 1;
+    if (mode === 'endless') acc.stats.endlessGamesPlayed = (acc.stats.endlessGamesPlayed || 0) + 1;
+    addQuestProgress('gamesPlayed', 1);
+    persist();
+    updateUI();
+    spawnEnemy('loki'); spawnEnemy('loki');
+    hideAllOverlays();
+  }
+
+  function endGame(victory) {
+    G.running = false;
+    const acc = getAcc();
+    const title = document.getElementById('goTitle');
+    const stats = document.getElementById('goStats');
+    title.textContent = victory ? '🎉 ПОБЕДА!' : '💀 ИГРА ОКОНЧЕНА';
+    let diaReward = 0;
+    if (victory && G.mode === 'classic') {
+      const diaMap = { easy: 50, normal: 100, hard: 300, extreme: 1000, impossible: 5000 };
+      diaReward += diaMap[G.difficulty] || 100;
+    }
+    if (G.mode === 'endless') {
+      diaReward += Math.floor(G.score / 100);
+      if (G.score > (acc.stats.endlessBestScore || 0)) acc.stats.endlessBestScore = G.score;
+      updateLeaderboard(acc.name, G.score);
+    }
+    // Богач: ×3 алмазов
+    if (G.classId === 'rich') diaReward *= 3;
+    acc.diamonds += diaReward;
+    G.diamondsEarned = diaReward;
+    if (victory && G.mode === 'classic') {
+      const diff = G.difficulty;
+      if (diff === 'easy') checkAchievement('clear_easy');
+      if (diff === 'normal') checkAchievement('clear_normal');
+      if (diff === 'hard') checkAchievement('clear_hard');
+      if (diff === 'extreme') checkAchievement('clear_extreme');
+      if (diff === 'impossible') checkAchievement('clear_impossible');
+      if (G.damageTakenThisRun === 0) checkAchievement('no_damage_' + diff);
+      if (G.usedRepulsor && !G.usedAkm) checkAchievement('repulsor_only');
+      if (G.usedAkm && !G.usedRepulsor) checkAchievement('akm_only');
+      acc.stats[diff + 'Cleared'] = true;
+    }
+    if (G.mode === 'endless') {
+      if (G.score >= 1000) checkAchievement('endless_1k');
+      if (G.score >= 5000) checkAchievement('endless_5k');
+      if (G.score >= 20000) checkAchievement('endless_20k');
+      if (G.score >= 50000) checkAchievement('endless_50k');
+      if (G.score >= 100000) checkAchievement('endless_100k');
+    }
+    const s = acc.stats;
+    if (s.easyCleared && s.normalCleared && s.hardCleared && s.extremeCleared && s.impossibleCleared) {
+      checkAchievement('win_all_diff');
+    }
+    if (victory && G.difficulty === 'hard') addQuestProgress('clearedHard', 1);
+    if (G.score >= 1000) addQuestProgress('gameScore1000', 1);
+    if (G.mode === 'endless' && G.score >= 5000) addQuestProgress('endless5000', 1);
+    persist();
+    updateAccountUI();
+    stats.innerHTML = `
+      <div>Счёт: <b style="color:#ffdd44">${fmt(G.score)}</b>${G.mode === 'classic' ? ` / ${fmt(G.target)}` : ''}</div>
+      <div>Убийств: ${G.kills} · Таносов: ${G.thanosKills} · Ультронов: ${G.ultronKills}</div>
+      <div>Урон получен: ${G.damageTakenThisRun} раз</div>
+      ${G.classId === 'rich' ? '<div style="color:#ffcc44;">💰 Богач: алмазы ×3</div>' : ''}
+      <div style="color:#88ddff;margin-top:8px;">💎 Получено алмазов: <b>+${diaReward}</b></div>
+      <div style="color:#66ff99;">Всего алмазов: ${acc.diamonds}</div>
+    `;
+    showOverlay('gameOverMenu');
+  }
+
+  document.getElementById('retryBtn').addEventListener('click', () => {
+    hideAllOverlays();
+    if (G.mode === 'classic') startGame('classic', G.difficulty);
+    else startGame('endless');
+  });
+  document.getElementById('backToMenuBtn').addEventListener('click', () => {
+    G.running = false; G.paused = false;
+    showOverlay('mainMenu');
+  });
+
+  function loadLeaderboard() {
+    try { const raw = localStorage.getItem(LB_KEY); return raw ? JSON.parse(raw) : []; }
+    catch (e) { return []; }
+  }
+  function saveLeaderboard(lb) {
+    try { localStorage.setItem(LB_KEY, JSON.stringify(lb)); } catch (e) {}
+  }
+  function updateLeaderboard(name, score) {
+    let lb = loadLeaderboard();
+    const existing = lb.find(e => e.name === name);
+    if (existing) { if (score > existing.score) existing.score = score; }
+    else lb.push({ name, score });
+    lb.sort((a, b) => b.score - a.score);
+    lb = lb.slice(0, 20);
+    saveLeaderboard(lb);
+  }
+  function renderLeaderboard() {
+    const lb = loadLeaderboard();
+    const el = document.getElementById('lbList');
+    if (!lb.length) {
+      el.innerHTML = '<p style="text-align:center;color:#888;padding:20px;">Пока нет результатов. Стань первым!</p>';
+      return;
+    }
+    el.innerHTML = lb.map((e, i) => {
+      const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
+      const isMe = e.name === currentAccount;
+      return `<div class="row" style="${isMe ? 'border-color:#ffdd44;background:rgba(255,221,68,.15);' : ''}">
+        <span>${medal} <b>${e.name}</b>${isMe ? ' (вы)' : ''}</span>
+        <span class="val">${fmt(e.score)}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function updateAccountUI() {
+    const acc = getAcc();
+    if (!acc) return;
+    document.getElementById('userNameDisplay').textContent = acc.name;
+    document.getElementById('diaDisplay').textContent = acc.diamonds;
+    document.getElementById('coinDisplay').textContent = acc.coins || 0;
+    document.getElementById('achCount').textContent = Object.keys(acc.achievements).length;
+    document.getElementById('shopDia').textContent = acc.diamonds;
+    document.getElementById('classDia').textContent = acc.diamonds;
+    const ac = document.getElementById('arcadeCoins');
+    if (ac) ac.textContent = acc.coins || 0;
+    const ec = document.getElementById('exchangeCoins');
+    if (ec) ec.textContent = acc.coins || 0;
+    const ed = document.getElementById('exchangeDia');
+    if (ed) ed.textContent = acc.diamonds;
+    const esm = document.getElementById('exStartMoney');
+    if (esm) esm.textContent = '$' + (acc.startMoneyBonus || 0);
+    renderExchangeButtons();
+  }
+
+  function renderExchangeButtons() {
+    const acc = getAcc();
+    if (!acc) return;
+    const coins = acc.coins || 0;
+    const b1 = document.getElementById('exDia1Btn');
+    const b5 = document.getElementById('exDia5Btn');
+    const bm = document.getElementById('exMoneyBtn');
+    if (b1) b1.disabled = coins < 100;
+    if (b5) b5.disabled = coins < 500;
+    if (bm) bm.disabled = coins < 50;
+  }
+
+  function openMiniGame(gameId) {
+    hideAllOverlays();
+    mini.canvas = document.getElementById('miniCanvas');
+    mini.ctx = mini.canvas.getContext('2d');
+    mini.game = gameId;
+    mini.active = true;
+    mini.running = false;
+    mini.score = 0;
+    mini.difficulty = 'easy';
+    mini.ultronCounter = 0;
+    document.getElementById('miniScore').textContent = '0';
+    document.getElementById('miniCoins').textContent = '0';
+    const titleMap = { flappy: '🐦 Flappy Bird', mario: '🍄 Mario Runner', dino: '🦖 Dino Run' };
+    document.getElementById('miniTitle').textContent = titleMap[gameId] || 'Мини-игра';
+    document.getElementById('miniGameOverlay').classList.remove('hidden');
+    resizeMiniCanvas();
+    updateMiniDiffBtns();
+    setMiniDiffButtonsDisabled(false);
+    if (gameId === 'flappy') setupFlappy();
+    else if (gameId === 'mario') setupMario();
+    else if (gameId === 'dino') setupDino();
+    mini.rafId = requestAnimationFrame(miniLoop);
+  }
+
+  function resizeMiniCanvas() {
+    if (!mini.canvas) return;
+    const maxW = Math.min(900, window.innerWidth - 40);
+    const maxH = Math.min(500, window.innerHeight - 260);
+    const ratio = 900 / 500;
+    let w = maxW, h = w / ratio;
+    if (h > maxH) { h = maxH; w = h * ratio; }
+    mini.canvas.style.width = w + 'px';
+    mini.canvas.style.height = h + 'px';
+  }
+  window.addEventListener('resize', () => { if (mini.active) resizeMiniCanvas(); });
+
+  function miniLoop(now) {
+    if (!mini.active) return;
+    const dt = Math.min(0.05, (now - mini.lastTime) / 1000 || 0.016);
+    mini.lastTime = now;
+    if (mini.running && mini.onUpdate) mini.onUpdate(dt);
+    if (mini.onDraw) mini.onDraw();
+    mini.rafId = requestAnimationFrame(miniLoop);
+  }
+
+  // Монеты с учётом сложности И класса Богач (×3)
+  function addCoins(n) {
+    const acc = getAcc();
+    if (!acc) return;
+    const diffMult = MINI_DIFFICULTY[mini.difficulty]?.coinPerPoint || 1;
+    const richMult = (acc.selectedClass === 'rich') ? 3 : 1;  // Богач: ×3 монеты
+    const gained = n * diffMult * richMult;
+    acc.coins = (acc.coins || 0) + gained;
+    acc.stats.totalCoinsEarned = (acc.stats.totalCoinsEarned || 0) + gained;
+    persist();
+    document.getElementById('miniCoins').textContent = acc.coins || 0;
+    const ac = document.getElementById('arcadeCoins');
+    if (ac) ac.textContent = acc.coins || 0;
+    const ec = document.getElementById('exchangeCoins');
+    if (ec) ec.textContent = acc.coins || 0;
+    const cd = document.getElementById('coinDisplay');
+    if (cd) cd.textContent = acc.coins || 0;
+    // Проверка достижений по монетам
+    if (acc.coins >= 100) checkAchievement('coins_100');
+    if (acc.coins >= 500) checkAchievement('coins_500');
+    if (acc.coins >= 1000) checkAchievement('coins_1000');
+    if (acc.coins >= 5000) checkAchievement('coins_5000');
+  }
+
+  function setMiniScore(v) {
+    mini.score = v;
+    document.getElementById('miniScore').textContent = v;
+    // Спавн Ультрона каждые 50 очков
+    if (v > 0 && v % 50 === 0 && v !== mini.ultronCounter) {
+      mini.ultronCounter = v;
+      spawnMiniUltron();
+      showAchToast('👾 УЛЬТРОН В АРКАДЕ!', 'Сбей его кликом — +10 очков');
+    }
+  }
+
+  function spawnMiniUltron() {
+    // Спавним Ультрона в верхней части экрана мини-игры
+    const w = mini.canvas.width, h = mini.canvas.height;
+    mini.state.miniUltron = {
+      x: w + 60,
+      y: rand(80, h / 2),
+      vy: rand(-30, 30),
+      w: 60, h: 60,
+      alive: true,
+      speed: 180
+    };
+  }
+
+  function updateMiniUltron(dt) {
+    const u = mini.state.miniUltron;
+    if (!u || !u.alive) return;
+    u.x -= u.speed * dt;
+    u.y += Math.sin(performance.now() * 0.005) * 1.5;
+    if (u.x + u.w < 0) { u.alive = false; mini.state.miniUltron = null; }
+  }
+
+  function drawMiniUltron() {
+    const u = mini.state.miniUltron;
+    if (!u || !u.alive) return;
+    const c = mini.ctx;
+    const cx = u.x + u.w / 2, cy = u.y + u.h / 2;
+    // Свечение
+    const glow = c.createRadialGradient(cx, cy, 5, cx, cy, 60);
+    glow.addColorStop(0, 'rgba(255,40,40,0.5)');
+    glow.addColorStop(1, 'rgba(255,40,40,0)');
+    c.fillStyle = glow;
+    c.beginPath(); c.arc(cx, cy, 60, 0, Math.PI * 2); c.fill();
+    // Тело
+    const bodyGrad = c.createRadialGradient(cx - 8, cy - 8, 4, cx, cy, 30);
+    bodyGrad.addColorStop(0, '#ff4444');
+    bodyGrad.addColorStop(0.6, '#aa1111');
+    bodyGrad.addColorStop(1, '#3a0505');
+    c.fillStyle = bodyGrad;
+    c.beginPath();
+    c.ellipse(cx, cy, u.w / 2, u.h / 2, 0, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = '#ff8888';
+    c.lineWidth = 2;
+    c.stroke();
+    // Глаза
+    c.fillStyle = '#aaffaa';
+    c.shadowColor = '#aaffaa'; c.shadowBlur = 10;
+    c.beginPath(); c.ellipse(cx - 8, cy - 6, 4, 3, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(cx + 8, cy - 6, 4, 3, 0, 0, Math.PI * 2); c.fill();
+    c.shadowBlur = 0;
+    // "Сбей!" подсказка
+    c.fillStyle = '#ffcc44';
+    c.font = 'bold 12px Segoe UI, Arial';
+    c.textAlign = 'center';
+    c.fillText('СБЕЙ!', cx, cy + u.h / 2 + 16);
+  }
+
+  // Обработчик клика по Ультрону
+  function tryHitMiniUltron(clickX, clickY) {
+    const u = mini.state.miniUltron;
+    if (!u || !u.alive) return false;
+    if (clickX >= u.x && clickX <= u.x + u.w && clickY >= u.y && clickY <= u.y + u.h) {
+      u.alive = false;
+      mini.state.miniUltron = null;
+      // +10 очков к счёту мини-игры
+      const newScore = mini.score + 10;
+      setMiniScore(newScore);
+      addCoins(10);
+      // Достижения аркады
+      const acc = getAcc();
+      if (acc) {
+        acc.stats.arcadeUltronsKilled = (acc.stats.arcadeUltronsKilled || 0) + 1;
+        if (acc.stats.arcadeUltronsKilled >= 1) checkAchievement('arcade_ultron_1');
+        if (acc.stats.arcadeUltronsKilled >= 5) checkAchievement('arcade_ultron_5');
+        if (acc.stats.arcadeUltronsKilled >= 20) checkAchievement('arcade_ultron_20');
+        persist();
+      }
+      showAchToast('👾 Ультрон уничтожен!', '+10 очков · +' +
+        (10 * (MINI_DIFFICULTY[mini.difficulty]?.coinPerPoint || 1) * ((acc?.selectedClass === 'rich') ? 3 : 1)) + ' 🪙');
+      return true;
+    }
+    return false;
+  }
+
+  function exitMiniGame() {
+    mini.active = false;
+    mini.running = false;
+    if (mini.rafId) { cancelAnimationFrame(mini.rafId); mini.rafId = null; }
+    const ov = document.getElementById('miniGameOverlay');
+    if (ov) ov.classList.add('hidden');
+    setMiniDiffButtonsDisabled(false);
+    updateAccountUI();
+    showOverlay('arcadeMenu');
+  }
+
+  function handleMiniDeath() {
+    mini.running = false;
+    setMiniDiffButtonsDisabled(false);
+    const acc = getAcc();
+    const richMult = (acc?.selectedClass === 'rich') ? 3 : 1;
+    const d = MINI_DIFFICULTY[mini.difficulty];
+    // Сохраняем лучший результат
+    if (acc) {
+      if (mini.game === 'flappy' && mini.score > (acc.stats.flappyBest || 0)) acc.stats.flappyBest = mini.score;
+      if (mini.game === 'mario' && mini.score > (acc.stats.marioBest || 0)) acc.stats.marioBest = mini.score;
+      if (mini.game === 'dino' && mini.score > (acc.stats.dinoBest || 0)) acc.stats.dinoBest = mini.score;
+      persist();
+    }
+    // Достижение "хардкорщик"
+    if (mini.difficulty === 'hard' && mini.score >= 20) checkAchievement('arcade_hard_20');
+    showAchToast('Игра окончена', 'Очки: ' + mini.score + ' · +' +
+      (mini.score * d.coinPerPoint * richMult) + ' 🪙');
+  }
+
+  // ============================================================
+  //  FLAPPY BIRD
+  // ============================================================
+  function setupFlappy() {
+    const c = mini.ctx;
+    const w = mini.canvas.width, h = mini.canvas.height;
+    resetFlappy();
+    mini.running = false;
+    mini.lastTime = performance.now();
+
+    mini.onUpdate = (dt) => {
+      const s = mini.state;
+      s.bird.vy += s.gravity * dt;
+      s.bird.y += s.bird.vy * dt;
+      s.spawnCd -= dt;
+      if (s.spawnCd <= 0) {
+        s.spawnCd = 1.4 / MINI_DIFFICULTY[mini.difficulty].speedMult;
+        const gapY = rand(80, h - 80 - s.pipeGap);
+        s.pipes.push({ x: w, top: gapY, bottom: gapY + s.pipeGap, passed: false });
+      }
+      for (let i = s.pipes.length - 1; i >= 0; i--) {
+        const p = s.pipes[i];
+        p.x -= s.pipeSpeed * dt;
+        if (!p.passed && p.x + s.pipeW < s.bird.x) {
+          p.passed = true;
+          s.score++;
+          setMiniScore(s.score);
+          addCoins(1);
+          if (s.score === 10) checkAchievement('flappy_10');
+          if (s.score === 30) checkAchievement('flappy_30');
+          if (s.score === 50) checkAchievement('flappy_50');
+        }
+        if (p.x + s.pipeW < 0) s.pipes.splice(i, 1);
+      }
+      // Ультрон
+      updateMiniUltron(dt);
+      if (s.bird.y + s.bird.r > h || s.bird.y - s.bird.r < 0) { handleMiniDeath(); return; }
+      for (const p of s.pipes) {
+        if (s.bird.x + s.bird.r > p.x && s.bird.x - s.bird.r < p.x + s.pipeW) {
+          if (s.bird.y - s.bird.r < p.top || s.bird.y + s.bird.r > p.bottom) {
+            handleMiniDeath();
+            return;
+          }
+        }
+      }
+    };
+
+    mini.onDraw = () => {
+      const s = mini.state;
+      const bg = c.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#4ec0ff'); bg.addColorStop(0.7, '#aee7ff'); bg.addColorStop(1, '#9bd47a');
+      c.fillStyle = bg; c.fillRect(0, 0, w, h);
+      c.fillStyle = 'rgba(255,255,255,0.6)';
+      for (let i = 0; i < 4; i++) {
+        const cx = (i * 260 + 100) % (w + 200) - 100;
+        const cy = 60 + i * 30;
+        c.beginPath();
+        c.arc(cx, cy, 24, 0, Math.PI * 2);
+        c.arc(cx + 26, cy - 6, 22, 0, Math.PI * 2);
+        c.arc(cx + 50, cy, 24, 0, Math.PI * 2);
+        c.fill();
+      }
+      for (const p of s.pipes) {
+        const pg = c.createLinearGradient(p.x, 0, p.x + s.pipeW, 0);
+        pg.addColorStop(0, '#3fa62a'); pg.addColorStop(0.5, '#6ee04a'); pg.addColorStop(1, '#2a7a1a');
+        c.fillStyle = pg;
+        c.fillRect(p.x, 0, s.pipeW, p.top);
+        c.fillRect(p.x, p.bottom, s.pipeW, h - p.bottom);
+        c.fillStyle = '#1e5a10';
+        c.fillRect(p.x - 6, p.top - 24, s.pipeW + 12, 24);
+        c.fillRect(p.x - 6, p.bottom, s.pipeW + 12, 24);
+      }
+      // Ультрон
+      drawMiniUltron();
+      const b = s.bird;
+      const flap = s.vy < 0;
+      c.save();
+      c.translate(b.x, b.y);
+      c.rotate(clamp(s.vy / 600, -0.5, 0.8));
+      c.fillStyle = '#ffd23f';
+      c.beginPath(); c.arc(0, 0, b.r, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#c99a00'; c.lineWidth = 2; c.stroke();
+      c.fillStyle = '#ffef9f';
+      c.beginPath();
+      c.ellipse(-4, flap ? -4 : 4, 10, 6, flap ? -0.4 : 0.4, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#000';
+      c.beginPath(); c.arc(6, -4, 3, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff';
+      c.beginPath(); c.arc(7, -5, 1, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ff8c00';
+      c.beginPath();
+      c.moveTo(b.r - 2, 2); c.lineTo(b.r + 10, 4); c.lineTo(b.r - 2, 8);
+      c.closePath(); c.fill();
+      c.restore();
+      if (!mini.running) {
+        c.fillStyle = 'rgba(0,0,0,0.55)';
+        c.fillRect(0, 0, w, h);
+        c.fillStyle = '#fff';
+        c.font = 'bold 42px Segoe UI, Arial';
+        c.textAlign = 'center';
+        c.fillText('🐦 FLAPPY BIRD', w / 2, h / 2 - 40);
+        c.font = 'bold 20px Segoe UI, Arial';
+        c.fillStyle = '#ffdd44';
+        c.fillText('Клик / тап / Пробел — взмах', w / 2, h / 2 + 10);
+        const d = MINI_DIFFICULTY[mini.difficulty];
+        c.fillText(d.label + ' · ' + d.coinPerPoint + '🪙 за очко', w / 2, h / 2 + 45);
+        c.fillStyle = '#fff';
+        c.fillText('Ультрон каждые 50 очков = +10', w / 2, h / 2 + 75);
+        c.fillText('Нажми «Старт»', w / 2, h / 2 + 110);
+        if (s.score > 0) {
+          c.fillStyle = '#66ff88';
+          c.font = 'bold 26px Segoe UI, Arial';
+          c.fillText('Очки: ' + s.score, w / 2, h / 2 + 155);
+        }
+      }
+    };
+
+    mini.onInput = () => {
+      if (!mini.running) return;
+      mini.state.bird.vy = mini.state.flapV;
+    };
+  }
+
+  function resetFlappy() {
+    const w = mini.canvas.width, h = mini.canvas.height;
+    const d = MINI_DIFFICULTY[mini.difficulty];
+    mini.state = {
+      bird: { x: 180, y: h / 2, vy: 0, r: 16 },
+      pipes: [], gravity: 1400 * d.gravityMult, flapV: -420,
+      pipeGap: 160, pipeW: 70, pipeSpeed: 220 * d.speedMult,
+      spawnCd: 1.4 / d.speedMult, score: 0,
+      miniUltron: null
+    };
+    setMiniScore(0);
+    mini.lastTime = performance.now();
+  }
+
+  // ============================================================
+  //  MARIO RUNNER
+  // ============================================================
+  function setupMario() {
+    const c = mini.ctx;
+    const w = mini.canvas.width, h = mini.canvas.height;
+    resetMario();
+    mini.running = false;
+    mini.lastTime = performance.now();
+
+    mini.onUpdate = (dt) => {
+      const s = mini.state;
+      s.player.vy += s.gravity * dt;
+      s.player.y += s.player.vy * dt;
+      if (s.player.y + s.player.h > h - s.groundH) {
+        s.player.y = h - s.groundH - s.player.h;
+        s.player.vy = 0;
+        s.player.onGround = true;
+      }
+      s.spawnCd -= dt;
+      if (s.spawnCd <= 0) {
+        s.spawnCd = Math.max(0.5, (1.6 - s.score * 0.02) / MINI_DIFFICULTY[mini.difficulty].speedMult);
+        const goomba = Math.random() < 0.7;
+        s.obstacles.push({
+          type: goomba ? 'goomba' : 'pipe',
+          x: w,
+          y: h - s.groundH - (goomba ? 40 : 60),
+          w: goomba ? 40 : 50,
+          h: goomba ? 40 : 60
+        });
+      }
+      for (let i = s.obstacles.length - 1; i >= 0; i--) {
+        const o = s.obstacles[i];
+        o.x -= s.speed * dt;
+        if (o.x + o.w < 0) { s.obstacles.splice(i, 1); continue; }
+        if (s.player.x + s.player.w > o.x && s.player.x < o.x + o.w &&
+            s.player.y + s.player.h > o.y && s.player.y < o.y + o.h) {
+          handleMiniDeath();
+          return;
+        }
+        if (!o.scored && o.x + o.w < s.player.x) {
+          o.scored = true;
+          s.score++;
+          setMiniScore(s.score);
+          addCoins(1);
+          if (s.score === 10) checkAchievement('mario_10');
+          if (s.score === 30) checkAchievement('mario_30');
+          if (s.score === 50) checkAchievement('mario_50');
+        }
+      }
+      updateMiniUltron(dt);
+      s.bgOffset = (s.bgOffset + s.speed * 0.3 * dt) % w;
+    };
+
+    mini.onDraw = () => {
+      const s = mini.state;
+      const bg = c.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#5fa8ff'); bg.addColorStop(0.7, '#a8d8ff'); bg.addColorStop(1, '#ffffff');
+      c.fillStyle = bg; c.fillRect(0, 0, w, h);
+      c.fillStyle = 'rgba(255,255,255,0.85)';
+      for (let i = 0; i < 5; i++) {
+        const cx = ((i * 220 - s.bgOffset * 0.5) % (w + 200) + w + 200) % (w + 200) - 100;
+        const cy = 40 + (i % 3) * 40;
+        c.beginPath();
+        c.arc(cx, cy, 22, 0, Math.PI * 2);
+        c.arc(cx + 24, cy - 8, 20, 0, Math.PI * 2);
+        c.arc(cx + 46, cy, 22, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.fillStyle = '#4a8c1e';
+      c.fillRect(0, h - s.groundH, w, s.groundH);
+      c.fillStyle = '#7ac142';
+      c.fillRect(0, h - s.groundH, w, 12);
+      c.fillStyle = 'rgba(0,0,0,0.15)';
+      for (let x = -s.bgOffset % 40; x < w; x += 40) {
+        c.fillRect(x, h - s.groundH + 16, 30, 6);
+      }
+      for (const o of s.obstacles) {
+        if (o.type === 'goomba') {
+          c.fillStyle = '#8b4513';
+          c.beginPath();
+          c.ellipse(o.x + 20, o.y + 16, 22, 18, 0, Math.PI, 0);
+          c.fill();
+          c.fillStyle = '#ffe4b5';
+          c.fillRect(o.x + 8, o.y + 22, 24, 18);
+          c.fillStyle = '#000';
+          c.beginPath(); c.arc(o.x + 14, o.y + 28, 2.5, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.arc(o.x + 26, o.y + 28, 2.5, 0, Math.PI * 2); c.fill();
+        } else {
+          const pg = c.createLinearGradient(o.x, 0, o.x + o.w, 0);
+          pg.addColorStop(0, '#228833'); pg.addColorStop(0.5, '#44cc55'); pg.addColorStop(1, '#1a6622');
+          c.fillStyle = pg;
+          c.fillRect(o.x, o.y, o.w, o.h);
+          c.fillStyle = '#1a6622';
+          c.fillRect(o.x - 4, o.y - 10, o.w + 8, 14);
+        }
+      }
+      drawMiniUltron();
+      const p = s.player;
+      c.fillStyle = '#e53935';
+      c.fillRect(p.x + 4, p.y + 4, 24, 20);
+      c.fillStyle = '#ffcd94';
+      c.fillRect(p.x + 8, p.y - 6, 18, 16);
+      c.fillStyle = '#d32f2f';
+      c.fillRect(p.x + 4, p.y - 12, 26, 8);
+      c.fillRect(p.x + 24, p.y - 8, 10, 4);
+      c.fillStyle = '#000';
+      c.fillRect(p.x + 20, p.y - 2, 2, 4);
+      c.fillStyle = '#3a1a0a';
+      c.fillRect(p.x + 14, p.y + 6, 12, 3);
+      const t = performance.now() * 0.01;
+      const legY = Math.sin(t) * 3;
+      c.fillStyle = '#1565c0';
+      c.fillRect(p.x + 4, p.y + 24, 10, 14 + legY);
+      c.fillRect(p.x + 18, p.y + 24, 10, 14 - legY);
+      if (!mini.running) {
+        c.fillStyle = 'rgba(0,0,0,0.55)';
+        c.fillRect(0, 0, w, h);
+        c.fillStyle = '#fff';
+        c.font = 'bold 42px Segoe UI, Arial';
+        c.textAlign = 'center';
+        c.fillText('🍄 MARIO RUNNER', w / 2, h / 2 - 40);
+        c.font = 'bold 20px Segoe UI, Arial';
+        c.fillStyle = '#ffdd44';
+        c.fillText('Пробел / клик / тап — прыжок', w / 2, h / 2 + 10);
+        const d = MINI_DIFFICULTY[mini.difficulty];
+        c.fillText(d.label + ' · ' + d.coinPerPoint + '🪙 за очко', w / 2, h / 2 + 45);
+        c.fillStyle = '#fff';
+        c.fillText('Ультрон каждые 50 очков = +10', w / 2, h / 2 + 75);
+        c.fillText('Нажми «Старт»', w / 2, h / 2 + 110);
+        if (s.score > 0) {
+          c.fillStyle = '#66ff88';
+          c.font = 'bold 26px Segoe UI, Arial';
+          c.fillText('Очки: ' + s.score, w / 2, h / 2 + 155);
+        }
+      }
+    };
+
+    mini.onInput = () => {
+      if (!mini.running) return;
+      const s = mini.state;
+      if (s.player.onGround) {
+        s.player.vy = -720;
+        s.player.onGround = false;
+      }
+    };
+  }
+
+  function resetMario() {
+    const w = mini.canvas.width, h = mini.canvas.height;
+    const d = MINI_DIFFICULTY[mini.difficulty];
+    mini.state = {
+      player: { x: 100, y: 0, w: 32, h: 44, vy: 0, onGround: false },
+      obstacles: [], gravity: 2200 * d.gravityMult, speed: 320 * d.speedMult,
+      spawnCd: 1.2 / d.speedMult, score: 0, groundH: 70, bgOffset: 0,
+      miniUltron: null
+    };
+    mini.state.player.y = h - mini.state.groundH - mini.state.player.h;
+    mini.state.player.onGround = true;
+    setMiniScore(0);
+    mini.lastTime = performance.now();
+  }
+
+  // ============================================================
+  //  DINO RUN
+  // ============================================================
+  function setupDino() {
+    const c = mini.ctx;
+    const w = mini.canvas.width, h = mini.canvas.height;
+    resetDino();
+    mini.running = false;
+    mini.lastTime = performance.now();
+
+    mini.onUpdate = (dt) => {
+      const s = mini.state;
+      s.dino.vy += s.gravity * dt;
+      s.dino.y += s.dino.vy * dt;
+      if (s.dino.y + s.dino.h > h - s.groundH) {
+        s.dino.y = h - s.groundH - s.dino.h;
+        s.dino.vy = 0;
+        s.dino.onGround = true;
+      }
+      s.spawnCd -= dt;
+      if (s.spawnCd <= 0) {
+        s.spawnCd = Math.max(0.4, (1.4 - s.score * 0.015) / MINI_DIFFICULTY[mini.difficulty].speedMult);
+        const type = Math.random() < 0.25 ? 'bird' : 'cactus';
+        if (type === 'cactus') {
+          const big = Math.random() < 0.5;
+          s.obstacles.push({
+            type: 'cactus',
+            x: w,
+            y: h - s.groundH - (big ? 60 : 40),
+            w: big ? 26 : 20,
+            h: big ? 60 : 40
+          });
+        } else {
+          s.obstacles.push({ type: 'bird', x: w, y: h - s.groundH - 80, w: 36, h: 24, wing: 0 });
+        }
+      }
+      for (let i = s.obstacles.length - 1; i >= 0; i--) {
+        const o = s.obstacles[i];
+        o.x -= s.speed * dt;
+        if (o.type === 'bird') o.wing += dt * 12;
+        if (o.x + o.w < 0) { s.obstacles.splice(i, 1); continue; }
+        if (s.dino.x + s.dino.w > o.x && s.dino.x < o.x + o.w &&
+            s.dino.y + s.dino.h > o.y && s.dino.y < o.y + o.h) {
+          handleMiniDeath();
+          return;
+        }
+        if (!o.scored && o.x + o.w < s.dino.x) {
+          o.scored = true;
+          s.score++;
+          setMiniScore(s.score);
+          addCoins(1);
+          if (s.score === 10) checkAchievement('dino_10');
+          if (s.score === 30) checkAchievement('dino_30');
+          if (s.score === 50) checkAchievement('dino_50');
+        }
+      }
+      updateMiniUltron(dt);
+      s.bgOffset = (s.bgOffset + s.speed * 0.5 * dt) % 100;
+    };
+
+    mini.onDraw = () => {
+      const s = mini.state;
+      c.fillStyle = '#f7f7f7';
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = '#ddd';
+      for (let i = 0; i < 4; i++) {
+        const cx = ((i * 280 - s.bgOffset * 0.3) % (w + 200) + w + 200) % (w + 200) - 100;
+        const cy = 50 + (i % 2) * 40;
+        c.beginPath();
+        c.arc(cx, cy, 20, 0, Math.PI * 2);
+        c.arc(cx + 22, cy - 6, 18, 0, Math.PI * 2);
+        c.arc(cx + 42, cy, 20, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.fillStyle = '#bbb';
+      c.fillRect(0, h - s.groundH, w, 3);
+      c.strokeStyle = '#888';
+      c.lineWidth = 2;
+      for (let x = -s.bgOffset * 4; x < w; x += 80) {
+        c.beginPath();
+        c.moveTo(x, h - s.groundH + 15);
+        c.lineTo(x + 30, h - s.groundH + 15);
+        c.stroke();
+      }
+      for (const o of s.obstacles) {
+        if (o.type === 'cactus') {
+          c.fillStyle = '#3a7a3a';
+          c.fillRect(o.x + o.w / 2 - 4, o.y, 8, o.h);
+          c.fillRect(o.x, o.y + o.h * 0.3, 6, o.h * 0.4);
+          c.fillRect(o.x + o.w - 6, o.y + o.h * 0.45, 6, o.h * 0.35);
+          c.fillStyle = '#2a5a2a';
+          for (let yy = o.y; yy < o.y + o.h; yy += 10) {
+            c.fillRect(o.x + o.w / 2 - 2, yy, 4, 2);
+          }
+        } else {
+          c.fillStyle = '#333';
+          const flapY = Math.sin(o.wing) * 6;
+          c.beginPath();
+          c.ellipse(o.x + 18, o.y + 12, 16, 8, 0, 0, Math.PI * 2);
+          c.fill();
+          c.beginPath();
+          c.moveTo(o.x + 18, o.y + 12);
+          c.lineTo(o.x + 4, o.y + 12 + flapY);
+          c.lineTo(o.x + 18, o.y + 16);
+          c.closePath();
+          c.fill();
+          c.fillStyle = '#ff8c00';
+          c.beginPath();
+          c.moveTo(o.x + 32, o.y + 10);
+          c.lineTo(o.x + 40, o.y + 12);
+          c.lineTo(o.x + 32, o.y + 14);
+          c.closePath();
+          c.fill();
+          c.fillStyle = '#fff';
+          c.beginPath(); c.arc(o.x + 28, o.y + 10, 2, 0, Math.PI * 2); c.fill();
+        }
+      }
+      drawMiniUltron();
+      const d = s.dino;
+      c.fillStyle = '#444';
+      c.fillRect(d.x + 4, d.y + 8, 30, 24);
+      c.fillRect(d.x + 26, d.y, 20, 18);
+      c.fillStyle = '#fff';
+      c.fillRect(d.x + 38, d.y + 4, 4, 4);
+      c.fillStyle = '#000';
+      c.fillRect(d.x + 39, d.y + 5, 2, 2);
+      c.fillStyle = '#444';
+      c.fillRect(d.x + 32, d.y + 14, 14, 3);
+      const runT = performance.now() * 0.015;
+      c.fillStyle = '#444';
+      const legOffset = Math.sin(runT) * 4;
+      c.fillRect(d.x + 8, d.y + 32, 6, 12 + legOffset);
+      c.fillRect(d.x + 22, d.y + 32, 6, 12 - legOffset);
+      c.fillRect(d.x - 8, d.y + 12, 14, 6);
+      if (!mini.running) {
+        c.fillStyle = 'rgba(0,0,0,0.55)';
+        c.fillRect(0, 0, w, h);
+        c.fillStyle = '#fff';
+        c.font = 'bold 42px Segoe UI, Arial';
+        c.textAlign = 'center';
+        c.fillText('🦖 DINO RUN', w / 2, h / 2 - 40);
+        c.font = 'bold 20px Segoe UI, Arial';
+        c.fillStyle = '#ffdd44';
+        c.fillText('Пробел / клик / тап — прыжок', w / 2, h / 2 + 10);
+        const dd = MINI_DIFFICULTY[mini.difficulty];
+        c.fillText(dd.label + ' · ' + dd.coinPerPoint + '🪙 за очко', w / 2, h / 2 + 45);
+        c.fillStyle = '#fff';
+        c.fillText('Ультрон каждые 50 очков = +10', w / 2, h / 2 + 75);
+        c.fillText('Нажми «Старт»', w / 2, h / 2 + 110);
+        if (s.score > 0) {
+          c.fillStyle = '#66ff88';
+          c.font = 'bold 26px Segoe UI, Arial';
+          c.fillText('Очки: ' + s.score, w / 2, h / 2 + 155);
+        }
+      }
+    };
+
+    mini.onInput = () => {
+      if (!mini.running) return;
+      const s = mini.state;
+      if (s.dino.onGround) {
+        s.dino.vy = -680;
+        s.dino.onGround = false;
+      }
+    };
+  }
+
+  function resetDino() {
+    const w = mini.canvas.width, h = mini.canvas.height;
+    const d = MINI_DIFFICULTY[mini.difficulty];
+    mini.state = {
+      dino: { x: 100, y: 0, w: 46, h: 44, vy: 0, onGround: false },
+      obstacles: [], gravity: 2200 * d.gravityMult, speed: 380 * d.speedMult,
+      spawnCd: 1.2 / d.speedMult, score: 0, groundH: 60, bgOffset: 0,
+      miniUltron: null
+    };
+    mini.state.dino.y = h - mini.state.groundH - mini.state.dino.h;
+    mini.state.dino.onGround = true;
+    setMiniScore(0);
+    mini.lastTime = performance.now();
+  }
+
+  window.addEventListener('keydown', e => {
+    if (!mini.active) return;
+    if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+      e.preventDefault();
+      if (mini.running && mini.onInput) mini.onInput();
+    }
+  });
+
+  mini.canvas = document.getElementById('miniCanvas');
+  mini.canvas.addEventListener('mousedown', e => {
+    if (!mini.active) return;
+    const r = mini.canvas.getBoundingClientRect();
+    const cx = (e.clientX - r.left) * (mini.canvas.width / r.width);
+    const cy = (e.clientY - r.top) * (mini.canvas.height / r.height);
+    // Сначала пробуем попасть по Ультрону
+    if (mini.running && tryHitMiniUltron(cx, cy)) return;
+    // Иначе — обычный ввод
+    if (mini.running && mini.onInput) mini.onInput();
+  });
+  mini.canvas.addEventListener('touchstart', e => {
+    e.preventDefault();
+    if (!mini.active) return;
+    const t = e.touches[0];
+    const r = mini.canvas.getBoundingClientRect();
+    const cx = (t.clientX - r.left) * (mini.canvas.width / r.width);
+    const cy = (t.clientY - r.top) * (mini.canvas.height / r.height);
+    if (mini.running && tryHitMiniUltron(cx, cy)) return;
+    if (mini.running && mini.onInput) mini.onInput();
+  }, { passive: false });
+
+  document.getElementById('miniStartBtn').addEventListener('click', () => {
+    if (!mini.active) return;
+    if (mini.game === 'flappy') resetFlappy();
+    else if (mini.game === 'mario') resetMario();
+    else if (mini.game === 'dino') resetDino();
+    mini.running = true;
+    mini.lastTime = performance.now();
+    setMiniDiffButtonsDisabled(true);
+  });
+
+  document.getElementById('miniExitBtn').addEventListener('click', exitMiniGame);
+
+  document.querySelectorAll('.mini-diff-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (mini.running) return;
+      mini.difficulty = btn.dataset.diff;
+      updateMiniDiffBtns();
+    });
+  });
+
+  document.getElementById('arcadeBtn').addEventListener('click', () => {
+    const ac = document.getElementById('arcadeCoins');
+    if (ac) ac.textContent = getAcc()?.coins || 0;
+    showOverlay('arcadeMenu');
+  });
+  document.getElementById('exchangeBtn').addEventListener('click', () => {
+    updateAccountUI();
+    showOverlay('exchangeMenu');
+  });
+
+  document.querySelectorAll('.arcade-card').forEach(card => {
+    card.addEventListener('click', () => {
+      openMiniGame(card.dataset.mini);
+    });
+  });
+
+  document.getElementById('exDia1Btn').addEventListener('click', () => {
+    const acc = getAcc();
+    if (!acc || acc.coins < 100) return;
+    acc.coins -= 100;
+    acc.diamonds += 1;
+    persist();
+    updateAccountUI();
+    showAchToast('Обмен', '+1 💎 за 100 🪙');
+  });
+  document.getElementById('exDia5Btn').addEventListener('click', () => {
+    const acc = getAcc();
+    if (!acc || acc.coins < 500) return;
+    acc.coins -= 500;
+    acc.diamonds += 5;
+    persist();
+    updateAccountUI();
+    showAchToast('Обмен', '+5 💎 за 500 🪙');
+  });
+  document.getElementById('exMoneyBtn').addEventListener('click', () => {
+    const acc = getAcc();
+    if (!acc || acc.coins < 50) return;
+    acc.coins -= 50;
+    acc.startMoneyBonus = (acc.startMoneyBonus || 0) + 1000;
+    persist();
+    updateAccountUI();
+    showAchToast('Стартовый капитал', '+$1000 к следующей игре');
+  });
+
+  document.addEventListener('click', (e) => {
+    const backBtn = e.target.closest('[data-back]');
+    if (!backBtn) return;
+    if (mini.active) { exitMiniGame(); return; }
+    if (G.running) { G.paused = false; hideAllOverlays(); return; }
+    showOverlay('mainMenu');
+  });
+
+  function renderMenuShop() {
+    const acc = getAcc();
+    if (!acc) return;
+    const el = document.getElementById('menuShopItems');
+    const activeTab = document.querySelector('#shopTabs .tab.active')?.dataset.shopTab || 'permanent';
+    el.innerHTML = '';
+    for (const item of MENU_SHOP) {
+      if (item.tab !== activeTab) continue;
+      const level = acc.shopPermanent[item.id] || 0;
+      const isMax = level >= item.max;
+      const price = item.basePrice + (item.perLevel || 0) * level;
+      const can = !isMax && acc.diamonds >= price;
+      const div = document.createElement('div');
+      div.className = 'card' + (isMax ? ' done' : '');
+      div.innerHTML = `
+        <div class="name">${item.name}</div>
+        <div class="desc">${item.desc}</div>
+        <div style="font-size:12px;color:#88ddff;margin-top:4px;">Уровень: ${level} / ${item.max}</div>
+        <button ${can ? '' : 'disabled'} data-id="${item.id}">${isMax ? 'MAX' : `💎 ${price}`}</button>
+      `;
+      el.appendChild(div);
+    }
+    el.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = MENU_SHOP.find(i => i.id === btn.dataset.id);
+        if (!item) return;
+        const level = acc.shopPermanent[item.id] || 0;
+        const price = item.basePrice + (item.perLevel || 0) * level;
+        if (level >= item.max || acc.diamonds < price) return;
+        acc.diamonds -= price;
+        acc.shopPermanent[item.id] = level + 1;
+        persist();
+        updateAccountUI();
+        renderMenuShop();
+        const permanents = MENU_SHOP.filter(i => i.tab === 'permanent');
+        if (permanents.every(i => (acc.shopPermanent[i.id] || 0) >= i.max)) {
+          checkAchievement('shop_max_all');
+        }
+      });
+    });
+  }
+
+  function renderClasses() {
+    const acc = getAcc();
+    if (!acc) return;
+    const el = document.getElementById('classList');
+    el.innerHTML = '';
+    for (const c of CLASSES) {
+      const owned = acc.unlockedClasses.includes(c.id);
+      const isSelected = acc.selectedClass === c.id;
+      let canBuy = false;
+      let label = '';
+      if (c.rewardOnly) {
+        canBuy = false;
+        label = owned ? (isSelected ? 'Выбран' : 'Выбрать') : '🔒 Награда за квест';
+      } else {
+        canBuy = owned || acc.diamonds >= c.price;
+        label = isSelected ? 'Выбран' : owned ? 'Выбрать' : `Купить 💎${c.price}`;
+      }
+      const div = document.createElement('div');
+      div.className = 'card' + (isSelected ? ' done' : '') + (c.rewardOnly ? ' reward-only' : '');
+      div.innerHTML = `
+        <div class="name">${c.name} ${isSelected ? '✓' : ''}</div>
+        <div class="desc">${c.desc}</div>
+        ${c.price > 0 ? `<div style="font-size:12px;color:#88ddff;margin-top:4px;">💎 ${c.price}</div>` : ''}
+        ${c.rewardOnly ? `<div style="font-size:12px;color:#ffcc44;margin-top:4px;">🎁 Награда за достижение «Тысячник»</div>` : ''}
+        <button ${(!canBuy && !owned || isSelected) || (c.rewardOnly && !owned) ? 'disabled' : ''} data-id="${c.id}">
+          ${label}
+        </button>
+      `;
+      el.appendChild(div);
+    }
+    el.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const c = CLASSES.find(x => x.id === btn.dataset.id);
+        if (!c) return;
+        const owned = acc.unlockedClasses.includes(c.id);
+        if (!owned) {
+          if (c.rewardOnly || acc.diamonds < c.price) return;
+          acc.diamonds -= c.price;
+          acc.unlockedClasses.push(c.id);
+          if (c.id === 'engineer') checkAchievement('class_engineer');
+          if (c.id === 'juggernaut') checkAchievement('class_juggernaut');
+          if (c.id === 'survivor') checkAchievement('class_survivor');
+        }
+        acc.selectedClass = c.id;
+        persist();
+        updateAccountUI();
+        renderClasses();
+      });
+    });
+  }
+
+  let achFilter = 'all';
+  let achSubFilter = null;
+
+  function getAchSubsForFilter(filter) {
+    if (filter === 'game') return ['easy','medium','hard','extreme','endless'];
+    if (filter === 'arcade') return ['easy','medium','hard'];
+    return [];
+  }
+
+  function renderAchievements() {
+    const acc = getAcc();
+    if (!acc) return;
+    const el = document.getElementById('achList');
+    el.innerHTML = '';
+    // Отрисовка фильтра по подразделам
+    const subEl = document.getElementById('achSubFilter');
+    subEl.innerHTML = '';
+    const subs = getAchSubsForFilter(achFilter);
+    if (subs.length > 0) {
+      // Кнопка "Все" для подкатегории
+      const allBtn = document.createElement('div');
+      allBtn.className = 'tab' + (achSubFilter === null ? ' active' : '');
+      allBtn.textContent = 'Все';
+      allBtn.addEventListener('click', () => {
+        achSubFilter = null;
+        renderAchievements();
+      });
+      subEl.appendChild(allBtn);
+      for (const s of subs) {
+        const b = document.createElement('div');
+        b.className = 'tab' + (achSubFilter === s ? ' active' : '');
+        b.textContent = ACH_SUB_LABELS[s] || s;
+        b.addEventListener('click', () => {
+          achSubFilter = s;
+          renderAchievements();
+        });
+        subEl.appendChild(b);
+      }
+    }
+
+    let done = 0;
+    let filtered = [];
+    for (const a of ACHIEVEMENTS) {
+      const unlocked = !!acc.achievements[a.id];
+      if (unlocked) done++;
+      // Фильтр по категории
+      if (achFilter !== 'all' && a.cat !== achFilter) continue;
+      // Фильтр по подкатегории
+      if (achSubFilter !== null && a.sub !== achSubFilter) continue;
+      filtered.push({ a, unlocked });
+    }
+
+    for (const { a, unlocked } of filtered) {
+      const div = document.createElement('div');
+      div.className = 'card' + (unlocked ? ' done' : '');
+      div.innerHTML = `
+        <div class="name">${unlocked ? '✅' : '🔒'} ${a.name}</div>
+        <div class="desc">${a.desc}</div>
+        <div style="font-size:12px;color:#88ddff;margin-top:4px;">💎 ${a.dia}</div>
+      `;
+      el.appendChild(div);
+    }
+    if (filtered.length === 0) {
+      el.innerHTML = '<p style="text-align:center;color:#888;padding:20px;">Достижений в этой категории нет</p>';
+    }
+    document.getElementById('achDone').textContent = done;
+    document.getElementById('achTotal').textContent = ACHIEVEMENTS.length;
+  }
+
+  document.querySelectorAll('#achFilter .tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('#achFilter .tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      achFilter = tab.dataset.achFilter;
+      achSubFilter = null;
+      renderAchievements();
+    });
+  });
+
+  function renderQuests() {
+    const acc = getAcc();
+    if (!acc) return;
+    resetQuestsIfNeeded();
+    const activeTab = document.querySelector('#questTabs .tab.active')?.dataset.questTab || 'daily';
+    const el = document.getElementById('questList');
+    el.innerHTML = '';
+    const prog = acc.questProgress || {};
+    for (const q of QUEST_TEMPLATES[activeTab]) {
+      const p = Math.min(q.target, prog[q.stat] || 0);
+      const completed = p >= q.target;
+      const claimed = acc.quests[activeTab][q.id];
+      const div = document.createElement('div');
+      div.className = 'row';
+      div.innerHTML = `
+        <div>
+          <b>${q.name}</b>
+          <div style="font-size:11px;color:#888;">${p} / ${q.target}</div>
+        </div>
+        <div>
+          ${claimed ? '<span style="color:#44ff88;">✓</span>' :
+            completed ? `<button style="padding:5px 12px;background:linear-gradient(180deg,#44cc66,#228844);border:1px solid #66ff88;color:#fff;border-radius:5px;cursor:pointer;" data-quest="${q.id}">Забрать 💎${q.reward}</button>` :
+            `<span style="color:#888;">💎 ${q.reward}</span>`}
+        </div>
+      `;
+      el.appendChild(div);
+    }
+    el.querySelectorAll('button[data-quest]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const q = QUEST_TEMPLATES[activeTab].find(x => x.id === btn.dataset.quest);
+        if (!q) return;
+        if ((prog[q.stat] || 0) >= q.target && !acc.quests[activeTab][q.id]) {
+          acc.quests[activeTab][q.id] = true;
+          acc.diamonds += q.reward;
+          persist();
+          updateAccountUI();
+          renderQuests();
+        }
+      });
+    });
+  }
+
+  document.querySelectorAll('#shopTabs .tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('#shopTabs .tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      renderMenuShop();
+    });
+  });
+  document.querySelectorAll('#questTabs .tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('#questTabs .tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      renderQuests();
+    });
+  });
+
+  function tryRegister() {
+    const name = document.getElementById('loginName').value.trim();
+    const pass = document.getElementById('loginPass').value;
+    const msg = document.getElementById('authMsg');
+    if (name.length < 2) { msg.textContent = 'Имя минимум 2 символа'; return; }
+    if (pass.length < 3) { msg.textContent = 'Пароль минимум 3 символа'; return; }
+    if (DB.accounts[name]) { msg.textContent = 'Такое имя уже занято'; return; }
+    DB.accounts[name] = newAccount(name, pass);
+    saveDB(DB);
+    currentAccount = name;
+    msg.textContent = '';
+    persist();
+    loginSuccess();
+  }
+
+  function tryLogin() {
+    const name = document.getElementById('loginName').value.trim();
+    const pass = document.getElementById('loginPass').value;
+    const msg = document.getElementById('authMsg');
+    if (!DB.accounts[name]) { msg.textContent = 'Аккаунт не найден. Нажми "Регистрация"'; return; }
+    if (DB.accounts[name].pass !== pass) { msg.textContent = 'Неверный пароль'; return; }
+    currentAccount = name;
+    msg.textContent = '';
+    loginSuccess();
+  }
+
+  function loginSuccess() {
+    document.getElementById('authSection').classList.add('hidden');
+    document.getElementById('mainPanel').classList.remove('hidden');
+    updateAccountUI();
+    resetQuestsIfNeeded();
+    const acc = getAcc();
+    if (!acc.questProgress) acc.questProgress = {};
+    if (acc.coins === undefined) acc.coins = 0;
+    if (!acc.stats.totalCoinsEarned) acc.stats.totalCoinsEarned = 0;
+    if (!acc.stats.arcadeUltronsKilled) acc.stats.arcadeUltronsKilled = 0;
+    if ((acc.stats.totalGamesPlayed || 0) >= 10) checkAchievement('play_10');
+    if ((acc.stats.totalGamesPlayed || 0) >= 50) checkAchievement('play_50');
+    // Проверка на 1000 монет при входе
+    if ((acc.coins || 0) >= 100) checkAchievement('coins_100');
+    if ((acc.coins || 0) >= 500) checkAchievement('coins_500');
+    if ((acc.coins || 0) >= 1000) checkAchievement('coins_1000');
+    if ((acc.coins || 0) >= 5000) checkAchievement('coins_5000');
+    persist();
+  }
+
+  document.getElementById('loginBtn').addEventListener('click', tryLogin);
+  document.getElementById('registerBtn').addEventListener('click', tryRegister);
+  document.getElementById('loginPass').addEventListener('keydown', e => {
+    if (e.key === 'Enter') tryLogin();
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    currentAccount = null;
+    document.getElementById('mainPanel').classList.add('hidden');
+    document.getElementById('authSection').classList.remove('hidden');
+    document.getElementById('loginName').value = '';
+    document.getElementById('loginPass').value = '';
+    document.getElementById('authMsg').textContent = '';
+  });
+
+  document.getElementById('startGameBtn').addEventListener('click', () => {
+    showOverlay('difficultyMenu');
+  });
+  document.querySelectorAll('.diff-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      startGame('classic', btn.dataset.diff);
+    });
+  });
+  document.getElementById('endlessBtn').addEventListener('click', () => {
+    startGame('endless');
+  });
+  document.getElementById('shopMenuBtn').addEventListener('click', () => {
+    renderMenuShop();
+    updateAccountUI();
+    showOverlay('menuShop');
+  });
+  document.getElementById('classesBtn').addEventListener('click', () => {
+    renderClasses();
+    showOverlay('classesMenu');
+  });
+  document.getElementById('achievementsBtn').addEventListener('click', () => {
+    achFilter = 'all';
+    achSubFilter = null;
+    document.querySelectorAll('#achFilter .tab').forEach((t, i) => t.classList.toggle('active', i === 0));
+    renderAchievements();
+    showOverlay('achievementsMenu');
+  });
+  document.getElementById('questsBtn').addEventListener('click', () => {
+    renderQuests();
+    showOverlay('questsMenu');
+  });
+  document.getElementById('leaderboardBtn').addEventListener('click', () => {
+    renderLeaderboard();
+    showOverlay('leaderboardMenu');
+  });
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    drawBackground(now * 0.001);
+    if (G.running && !G.paused) {
+      updatePlayer(dt);
+      if (mouse.down || fireBtn.down) tryShoot(now);
+      updateBullets(dt);
+      updateEnemies(dt);
+      updateAllies(dt);
+      updatePickups(dt);
+      spawnWave(dt);
+      updateParticles(dt);
+      updateUI();
+    }
+    drawPickups(now * 0.001);
+    for (const e of enemies) {
+      if (e.type === 'loki') drawLoki(e, now * 0.001);
+      else if (e.type === 'hulk') drawHulk(e, now * 0.001);
+      else if (e.type === 'thanos') drawThanos(e, now * 0.001);
+      else if (e.type === 'ultron') drawUltron(e, now * 0.001);
+    }
+    drawBullets();
+    for (const a of G.allies) drawAlly(a, now * 0.001);
+    if (G.running) drawIronMan(player, now * 0.001);
+    drawParticles();
+    if (G.running && !isMobile()) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,80,80,0.9)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(mouse.x, mouse.y, 14, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(mouse.x - 20, mouse.y); ctx.lineTo(mouse.x - 6, mouse.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(mouse.x + 6, mouse.y); ctx.lineTo(mouse.x + 20, mouse.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(mouse.x, mouse.y - 20); ctx.lineTo(mouse.x, mouse.y - 6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(mouse.x, mouse.y + 6); ctx.lineTo(mouse.x, mouse.y + 20); ctx.stroke();
+      ctx.restore();
+    }
+    if (G.paused) {
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(0, 0, W, H);
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  updateUI();
+
+})();
+</script>
+</body>
+</html>
